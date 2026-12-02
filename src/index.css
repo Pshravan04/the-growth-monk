@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --brand-orange: #E85002;
+  --brand-primary: #000000;
+  --brand-red: #C10801;
+  --brand-orange-bright: #F16001;
+  --brand-sand: #D9C3AB;
+  --brand-light-gray: #A7A7A7;
+  --brand-white: #F9F9F9;
+  --brand-gray: #646464;
+  --brand-dark-gray: #333333;
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+.misc-heading {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.misc-copy {
+  letter-spacing: -0.015em;
+}
+
+.branding-gradient {
+  background: linear-gradient(135deg, #000000 0%, #C10801 34%, #F16001 70%, #D9C3AB 100%);
+}
+
+.branding-gradient-text {
+  background: linear-gradient(95deg, #E85002 0%, #C10801 48%, #F16001 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.void-surface {
+  background-color: #000000;
+  background-image: var(--grain);
+  color: #F9F9F9;
+}
+
+.seam-light-to-void {
+  background: linear-gradient(180deg, #F9F9F9 0%, #000000 100%);
+}
+
+.seam-void-to-light {
+  background: linear-gradient(180deg, #000000 0%, #F9F9F9 100%);
+}
+
+/* Native <dialog> scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+}
+
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
