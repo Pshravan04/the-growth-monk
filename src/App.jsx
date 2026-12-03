@@ -5,9 +5,12 @@ import { SeamDivider } from '@/components/SeamDivider'
 import { ProcessDial } from '@/components/ProcessDial'
 import { WorkOrbit } from '@/components/WorkOrbit'
 import { IntroLoader } from '@/components/IntroLoader'
+import { ClientLogoCarousel } from '@/components/ClientLogoCarousel'
+import { PixelCursor } from '@/components/PixelCursor'
+import { FooterWordmarkParticles } from '@/components/FooterWordmarkParticles'
 import { BlurFade } from '@/components/ui/blur-fade'
-import { NumberTicker } from '@/components/ui/number-ticker'
 import { BorderBeam } from '@/components/ui/border-beam'
+import { FlipText } from '@/components/ui/flip-text'
 import { Link000, Link002 } from '@/components/ui/skiper-ui/skiper40'
 import {
   BRAND_INFO,
@@ -67,9 +70,18 @@ function GrowthMonksLogo({ className = '' }) {
   )
 }
 
+const ROTATING_CTA_PHRASES = [
+  'WILL REMEMBER?',
+  "CAN'T IGNORE?",
+  'TURN INTO SALES?',
+  'SCALE EVERY MONTH?',
+]
+
 export default function App() {
   const [selectedService, setSelectedService] = useState(null)
   const [selectedIndustry, setSelectedIndustry] = useState(null)
+  const [ctaPhraseIdx, setCtaPhraseIdx] = useState(0)
+  const [newsletterSent, setNewsletterSent] = useState(false)
   const [istTime, setIstTime] = useState('--:--')
   const [formState, setFormState] = useState('idle') // idle | sending | sent
 
@@ -100,6 +112,14 @@ export default function App() {
     }
     updateClock()
     const id = setInterval(updateClock, 30000)
+    return () => clearInterval(id)
+  }, [])
+
+  // Rotate closing CTA phrase smoothly
+  useEffect(() => {
+    const id = setInterval(() => {
+      setCtaPhraseIdx((i) => (i + 1) % ROTATING_CTA_PHRASES.length)
+    }, 2600)
     return () => clearInterval(id)
   }, [])
 
@@ -173,6 +193,7 @@ export default function App() {
 
   return (
     <>
+      <PixelCursor />
       <IntroLoader />
       <a className="skip-link" href="#main">
         Skip to content
@@ -280,14 +301,11 @@ export default function App() {
               <span>
                 <time>{istTime}</time> in Mumbai
               </span>
-              <span>
-                <NumberTicker value={64} />% Digital Share 2026
-              </span>
             </p>
 
             <BlurFade delay={0.08} duration={0.5} className="hero__title">
-              <h1 className="t-title">
-                Digital Marketing Agency in Vasai-Virar.{' '}
+              <h1>
+                <FlipText duration={1.15}>Digital Marketing Agency in Vasai-Virar.</FlipText>{' '}
                 <span className="sheen">
                   That turns clicks into enquiries, calls and sales across Mumbai &amp; India.
                 </span>
@@ -366,7 +384,7 @@ export default function App() {
               Approach &amp; Why The Growth Monks
             </h2>
             <p className="statement" style={{ marginBottom: 'var(--space-2xl)' }}>
-              Marketing should pay for itself. Most agencies hand you reports full of likes — we
+              <FlipText duration={1.1}>Marketing should pay for itself.</FlipText> Most agencies hand you reports full of likes — we
               connect every rupee you spend to{' '}
               <span className="accent">a lead, call or sale you can count.</span>
             </p>
@@ -381,7 +399,7 @@ export default function App() {
                 </div>
                 <div style={{ display: 'grid', gap: 'var(--space-sm)' }}>
                   <h3 className="t-narrative balance">
-                    One team.
+                    <FlipText duration={1.0}>One team.</FlipText>
                     <br />
                     <span className="soft">Every growth channel under one roof.</span>
                   </h3>
@@ -423,7 +441,7 @@ export default function App() {
               <article className="card bento__full" data-reveal id="services-list">
                 <div className="section__head" style={{ margin: 0 }}>
                   <h3 className="t-heading">
-                    Seven ways we grow your business.
+                    <FlipText duration={1.05}>Seven ways we grow your business.</FlipText>
                     <br />
                     <span className="soft">Click any capability to inspect deliverables &amp; FAQ.</span>
                   </h3>
@@ -491,6 +509,8 @@ export default function App() {
                     ))}
                   </ul>
                 </div>
+
+                <ClientLogoCarousel />
               </article>
             </div>
           </div>
@@ -512,10 +532,12 @@ export default function App() {
                 <span className="eyebrow">Where &amp; How We Engage</span>
                 <h2 className="t-display lines" id="pricing-title" data-reveal>
                   <span>
-                    <span>Choose.</span>
+                    <FlipText duration={1.0}>Choose.</FlipText>
                   </span>
                   <span>
-                    <span className="soft">Your growth track.</span>
+                    <span className="soft">
+                      <FlipText duration={1.1} delay={0.12}>Your growth track.</FlipText>
+                    </span>
                   </span>
                 </h2>
               </div>
@@ -642,10 +664,12 @@ export default function App() {
                 <span className="eyebrow">FAQ</span>
                 <h2 className="t-display lines" id="faq-title" data-reveal>
                   <span>
-                    <span>Your questions.</span>
+                    <FlipText duration={1.0}>Your questions.</FlipText>
                   </span>
                   <span>
-                    <span className="soft">Clear answers.</span>
+                    <span className="soft">
+                      <FlipText duration={1.1} delay={0.12}>Clear answers.</FlipText>
+                    </span>
                   </span>
                 </h2>
                 <p className="section__aside">
@@ -687,34 +711,62 @@ export default function App() {
         <section className="section" id="contact" data-surface="light" aria-labelledby="contact-title">
           <div className="shell contact">
             <div className="contact__head">
-              <span className="eyebrow">Contact</span>
+              <span className="eyebrow">Free Growth Audit</span>
               <h2 className="t-display lines" id="contact-title" data-reveal>
                 <span>
-                  <span>Tired of mumbo jumbo?</span>
+                  <FlipText duration={1.05}>Tired of mumbo jumbo?</FlipText>
                 </span>
                 <span>
-                  <span className="soft">Let&apos;s speak growth.</span>
+                  <span className="soft">
+                    <FlipText duration={1.1} delay={0.12}>Let&apos;s speak growth.</FlipText>
+                  </span>
                 </span>
               </h2>
               <p className="section__aside">
-                Tell us your goal. We will tell you the plan, the price and the timeline.
+                Tell us your goal. We will review your website, Google Business Profile, ads and
+                social pages — and show you the plan, price and timeline.
               </p>
+
+              <div className="avatars" role="img" aria-label="The Growth Monks Virar East">
+                <span className="avatar" style={{ background: '#000000', padding: '0.45rem' }}>
+                  <GrowthMonksLogo />
+                </span>
+              </div>
+
               <ul className="contact__facts">
                 <li className="status">We reply within one working day</li>
-                <li>{BRAND_INFO.phone}</li>
-                <li>{BRAND_INFO.email}</li>
+                <li>
+                  <a href={BRAND_INFO.phoneHref} style={{ fontWeight: 600, color: '#000000' }}>
+                    Call: {BRAND_INFO.phone}
+                  </a>
+                </li>
+                <li>
+                  <a href={BRAND_INFO.emailHref} style={{ fontWeight: 500 }}>
+                    {BRAND_INFO.email}
+                  </a>
+                </li>
                 <li>{BRAND_INFO.address}</li>
               </ul>
             </div>
 
             <div className="contact__form" data-reveal>
               <form className="cform" onSubmit={handleContactSubmit}>
+                <div className="cform__header">
+                  <div>
+                    <h3 className="cform__title">Tell Us Your Goal. We&apos;ll Show You the Plan.</h3>
+                    <p className="cform__subtitle">
+                      Get your custom growth roadmap within 2 working days.
+                    </p>
+                  </div>
+                  <span className="cform__badge">Free Audit</span>
+                </div>
+
                 <div className="cform__row">
                   <div className="cfield">
                     <label className="cfield__label" htmlFor={`${formId}-name`}>
                       Your name
                     </label>
-                    <input id={`${formId}-name`} type="text" placeholder="Your name" required />
+                    <input id={`${formId}-name`} type="text" placeholder="e.g. Rajesh Sharma" required />
                   </div>
                   <div className="cfield">
                     <label className="cfield__label" htmlFor={`${formId}-phone`}>
@@ -738,12 +790,27 @@ export default function App() {
                   </div>
                 </div>
                 <div className="cfield">
+                  <label className="cfield__label" htmlFor={`${formId}-budget`}>
+                    Monthly marketing budget
+                  </label>
+                  <span className="cfield__select">
+                    <select id={`${formId}-budget`} defaultValue="">
+                      <option value="">Select your monthly budget range</option>
+                      <option value="starter">Under ₹25,000 / month</option>
+                      <option value="growth">₹25,000 – ₹50,000 / month</option>
+                      <option value="scale">₹50,000 – ₹1,00,000 / month</option>
+                      <option value="enterprise">₹1,00,000+ / month</option>
+                      <option value="one-time">One-time Website / Branding Project</option>
+                    </select>
+                  </span>
+                </div>
+                <div className="cfield">
                   <label className="cfield__label" htmlFor={`${formId}-message`}>
-                    Your goal
+                    Your 90-day growth goal
                   </label>
                   <textarea
                     id={`${formId}-message`}
-                    rows={4}
+                    rows={3}
                     placeholder="Tell us what leads, calls or sales you want in the next 90 days…"
                     required
                   />
@@ -817,121 +884,176 @@ export default function App() {
         </section>
       </main>
 
-      {/* ── Footer (miscstudio.nl .site-footer) ── */}
-      <footer className="site-footer" data-surface="paper">
-        <div className="shell">
-          <div className="footer__close">
-            <p className="t-display lines" data-reveal>
-              <span>
-                <span>This is where the page ends.</span>
-              </span>
-              <span>
-                <span className="soft">Your growth starts here.</span>
-              </span>
+      {/* ── Centered Editorial CTA (Light #F9F9F9) + Architectural Dark Footer (#000000) ── */}
+      <footer className="craft-footer-wrap">
+        {/* Top Centered CTA Block */}
+        <div className="cta-banner">
+          <div className="shell cta-banner__inner">
+            <p className="cta-banner__eyebrow">
+              We design and run performance marketing built to bring enquiries, calls and sales.
             </p>
-            <div className="btn-pair">
-              <a className="btn" data-variant="primary" href="#contact">
-                <span className="btn__copy">
-                  <span className="btn__label">Get My Free Growth Audit</span>
-                  <span className="btn__caption">No spam &middot; No obligation</span>
+
+            <h2 className="cta-banner__title">
+              <FlipText duration={1.05}>READY TO BUILD</FlipText>
+              <br />
+              <FlipText duration={1.15} delay={0.12}>GROWTH YOUR CUSTOMERS</FlipText>
+              <br />
+              <span className="cta-banner__rotate-wrap">
+                <span key={ctaPhraseIdx} className="cta-rotate-word">
+                  {ROTATING_CTA_PHRASES[ctaPhraseIdx]}
                 </span>
-                <span className="btn__reveal" aria-hidden="true">
-                  <span className="btn__copy">
-                    <span className="btn__label">Get My Free Growth Audit</span>
-                    <span className="btn__caption">No spam &middot; No obligation</span>
-                  </span>
-                </span>
-                <span className="btn__arrow" aria-hidden="true">
-                  <ArrowSvg />
-                </span>
+              </span>
+            </h2>
+
+            <div className="cta-banner__actions">
+              <a href="#contact" className="cta-banner__btn-dark">
+                <span>Let&apos;s Grow Together</span>
+                <span className="cta-banner__btn-arrow">&rarr;</span>
               </a>
-              <a className="btn" data-variant="secondary" href={BRAND_INFO.phoneHref}>
-                <span className="btn__copy">
-                  <span className="btn__label">Call {BRAND_INFO.phone}</span>
-                </span>
-                <span className="btn__reveal" aria-hidden="true">
-                  <span className="btn__copy">
-                    <span className="btn__label">Call {BRAND_INFO.phone}</span>
-                  </span>
-                </span>
-                <span className="btn__arrow" aria-hidden="true">
-                  <ArrowSvg />
-                </span>
+              <a
+                href={BRAND_INFO.whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+                className="cta-banner__btn-light"
+              >
+                WhatsApp Us
               </a>
             </div>
           </div>
+        </div>
 
-          <div className="footer__grid">
-            <div className="footer__brand">
-              <a className="brand" href="#top" style={{ width: 'fit-content' }}>
-                <GrowthMonksLogo />
-                <span className="brand__word" style={{ display: 'inline' }}>
-                  THE GROWTH MONKS
-                </span>
-              </a>
-              <p>{BRAND_INFO.address}</p>
-              <span className="status">Accepting new growth clients</span>
+        <SeamDivider from="#F9F9F9" to="#000000" height={96} />
+
+        {/* Dark Architectural Footer (#000000) */}
+        <div className="craft-footer">
+          <div className="shell">
+            {/* Top Row: 3 Nav Columns + Newsletter */}
+            <div className="craft-footer__top">
+              <div className="craft-footer__navs">
+                <nav className="craft-footer__col" aria-label="Explore">
+                  <Link000 href="#top" className="w-fit">
+                    Home
+                  </Link000>
+                  <Link000 href="#work" className="w-fit">
+                    Work
+                  </Link000>
+                  <Link000 href="#approach" className="w-fit">
+                    Services
+                  </Link000>
+                  <Link000 href="#process" className="w-fit">
+                    Process
+                  </Link000>
+                  <Link000 href="#contact" className="w-fit">
+                    Contact
+                  </Link000>
+                </nav>
+
+                <nav className="craft-footer__col" aria-label="Growth">
+                  <Link000 href="#pricing" className="w-fit">
+                    Locations
+                  </Link000>
+                  <Link000 href="#faq" className="w-fit">
+                    FAQs
+                  </Link000>
+                  {SERVICES.slice(0, 3).map((svc) => (
+                    <a
+                      key={svc.id}
+                      href="#services-list"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        openServiceDetail(svc)
+                      }}
+                    >
+                      {svc.title}
+                    </a>
+                  ))}
+                </nav>
+
+                <nav className="craft-footer__col" aria-label="Connect">
+                  <Link002 href={BRAND_INFO.whatsappHref} className="w-fit">
+                    WhatsApp
+                  </Link002>
+                  <Link000 href={BRAND_INFO.phoneHref} className="w-fit">
+                    Call Us
+                  </Link000>
+                  <Link000 href={BRAND_INFO.emailHref} className="w-fit">
+                    Email
+                  </Link000>
+                </nav>
+              </div>
+
+              <div className="craft-footer__newsletter">
+                <h3 className="craft-footer__news-title">
+                  STAY UPDATED WITH OUR
+                  <br />
+                  LATEST GROWTH INSIGHTS
+                </h3>
+                {newsletterSent ? (
+                  <p className="craft-footer__news-done" role="status">
+                    Subscribed — we&apos;ll send practical SEO &amp; ad insights, never spam.
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      setNewsletterSent(true)
+                    }}
+                    className="craft-footer__news-form"
+                  >
+                    <label htmlFor={`${formId}-newsletter`} className="sr-only">
+                      Enter your email
+                    </label>
+                    <input
+                      id={`${formId}-newsletter`}
+                      type="email"
+                      required
+                      placeholder="Enter your email"
+                    />
+                    <button type="submit">Subscribe</button>
+                  </form>
+                )}
+              </div>
             </div>
-            <nav className="footer__col" aria-label="Explore">
-              <h2 className="footer__heading">Explore</h2>
-              <Link000 href="#approach" className="w-fit">
-                <span className="menu__index">01</span>Services
-              </Link000>
-              <Link000 href="#process" className="w-fit">
-                <span className="menu__index">02</span>How it works
-              </Link000>
-              <Link000 href="#work" className="w-fit">
-                <span className="menu__index">03</span>Industries
-              </Link000>
-              <Link000 href="#pricing" className="w-fit">
-                <span className="menu__index">04</span>Growth Tracks
-              </Link000>
-              <Link000 href="#faq" className="w-fit">
-                <span className="menu__index">05</span>FAQ
-              </Link000>
-            </nav>
-            <nav className="footer__col" aria-label="Services">
-              <h2 className="footer__heading">Services</h2>
-              {SERVICES.slice(0, 5).map((svc) => (
-                <a
-                  key={svc.id}
-                  href="#services-list"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    openServiceDetail(svc)
-                  }}
-                >
-                  {svc.title}
+
+            {/* Middle NAP Row */}
+            <div className="craft-footer__nap">
+              <div>
+                <span className="craft-footer__nap-label">EMAIL</span>
+                <a href={BRAND_INFO.emailHref} className="craft-footer__nap-val">
+                  {BRAND_INFO.email}
                 </a>
-              ))}
-            </nav>
-            <nav className="footer__col" aria-label="Connect">
-              <h2 className="footer__heading">Connect</h2>
-              <Link002 href={BRAND_INFO.whatsappHref} className="w-fit">
-                WhatsApp
-              </Link002>
-              <Link000 href={BRAND_INFO.phoneHref} className="w-fit">
-                {BRAND_INFO.phone}
-              </Link000>
-              <Link000 href={BRAND_INFO.emailHref} className="w-fit">
-                {BRAND_INFO.email}
-              </Link000>
-            </nav>
-          </div>
+              </div>
+              <div>
+                <span className="craft-footer__nap-label">LOCATION</span>
+                <p className="craft-footer__nap-val">{BRAND_INFO.address}</p>
+              </div>
+              <div>
+                <span className="craft-footer__nap-label">CONTACT</span>
+                <a href={BRAND_INFO.phoneHref} className="craft-footer__nap-val">
+                  {BRAND_INFO.phone}
+                </a>
+              </div>
+            </div>
 
-          <div className="footer__bottom">
-            <span>&copy; 2026 {BRAND_INFO.name} — All rights reserved.</span>
-            <span>Virar East, Maharashtra 401305</span>
+            {/* Giant Interactive Particle Wordmark: THE GROWTH MONKS */}
+            <FooterWordmarkParticles />
+
+            {/* Bottom Copyright Bar */}
+            <div className="craft-footer__bottom">
+              <span>ALL COPYRIGHT RESERVED. &copy; {BRAND_INFO.name.toUpperCase()} 2026</span>
+              <span>VASAI-VIRAR &middot; MUMBAI &middot; INDIA</span>
+            </div>
           </div>
         </div>
       </footer>
 
-      {/* ── Service / Industry Detail Dialog (<dialog>) ── */}
+      {/* ── Service / Industry Detail Dialog (<dialog> with @starting-style blur + BorderBeam + BlurFade) ── */}
       <dialog
         ref={detailDialogRef}
         closedby="any"
         aria-labelledby="detail-dialog-title"
         onClose={closeDetail}
+        className="detail-dialog overflow-hidden"
         style={{
           width: 'min(92vw, 38rem)',
           borderRadius: '1.5rem',
@@ -939,10 +1061,30 @@ export default function App() {
           color: '#F9F9F9',
           border: '1px solid #333333',
           padding: '2rem',
+          boxShadow: '0 32px 90px rgba(0, 0, 0, 0.75)',
         }}
       >
+        <BorderBeam colorFrom="#E85002" colorTo="#D9C3AB" size={180} duration={6} />
         {(selectedService || selectedIndustry) && (
-          <div>
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            {/* Subtle Pixel-Dot Accent Strip */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: '-2rem',
+                left: '-2rem',
+                right: '-2rem',
+                height: '56px',
+                backgroundImage:
+                  'radial-gradient(rgba(232, 80, 2, 0.28) 1.2px, transparent 1.2px)',
+                backgroundSize: '6px 6px',
+                WebkitMaskImage: 'linear-gradient(180deg, #000 0%, transparent 100%)',
+                maskImage: 'linear-gradient(180deg, #000 0%, transparent 100%)',
+                pointerEvents: 'none',
+              }}
+            />
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: '#E85002' }}>
                 {selectedService ? selectedService.slug : selectedIndustry.slug}
@@ -957,7 +1099,7 @@ export default function App() {
                   height: '2.25rem',
                   borderRadius: '9999px',
                   border: '1px solid #333333',
-                  background: 'transparent',
+                  background: 'rgba(255,255,255,0.03)',
                   color: '#F9F9F9',
                   display: 'flex',
                   alignItems: 'center',
@@ -969,48 +1111,50 @@ export default function App() {
               </button>
             </div>
 
-            <h1 id="detail-dialog-title" style={{ marginTop: '1rem', fontSize: '1.75rem', fontWeight: 600, lineHeight: 1.15 }}>
-              {selectedService ? selectedService.h1 : selectedIndustry.h1}
-            </h1>
+            <BlurFade key={selectedService?.id || selectedIndustry?.id} delay={0.05} duration={0.38}>
+              <h1 id="detail-dialog-title" style={{ marginTop: '1rem', fontSize: '1.75rem', fontWeight: 600, lineHeight: 1.15 }}>
+                {selectedService ? selectedService.h1 : selectedIndustry.h1}
+              </h1>
 
-            {selectedService ? (
-              <>
-                <p style={{ marginTop: '0.75rem', fontSize: '0.95rem', lineHeight: 1.6, color: '#A7A7A7' }}>
-                  {selectedService.story}
-                </p>
-                <ul style={{ marginTop: '1.25rem', display: 'grid', gap: '0.6rem', listStyle: 'none', padding: 0 }}>
-                  {selectedService.included.map((item) => (
-                    <li key={item} style={{ display: 'flex', gap: '0.6rem', fontSize: '0.9rem', color: '#F9F9F9' }}>
-                      <CheckCircle2 className="w-4 h-4 text-[#E85002] shrink-0 mt-1" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div style={{ marginTop: '1.25rem', padding: '1rem', borderRadius: '1rem', background: '#111111', border: '1px solid #333333' }}>
-                  <p style={{ fontSize: '0.8rem', fontWeight: 600, color: '#E85002' }}>{selectedService.faq.q}</p>
-                  <p style={{ fontSize: '0.85rem', color: '#A7A7A7', marginTop: '0.25rem' }}>{selectedService.faq.a}</p>
-                </div>
-              </>
-            ) : (
-              <div style={{ marginTop: '1.25rem', display: 'grid', gap: '1rem' }}>
-                <div style={{ padding: '1rem', borderRadius: '1rem', background: '#111111', border: '1px solid #333333' }}>
-                  <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#646464', fontWeight: 600 }}>
-                    The Pain
-                  </span>
-                  <p style={{ marginTop: '0.35rem', fontSize: '0.95rem', color: '#F9F9F9' }}>
-                    {selectedIndustry.pain}
+              {selectedService ? (
+                <>
+                  <p style={{ marginTop: '0.75rem', fontSize: '0.95rem', lineHeight: 1.6, color: '#A7A7A7' }}>
+                    {selectedService.story}
                   </p>
+                  <ul style={{ marginTop: '1.25rem', display: 'grid', gap: '0.6rem', listStyle: 'none', padding: 0 }}>
+                    {selectedService.included.map((item) => (
+                      <li key={item} style={{ display: 'flex', gap: '0.6rem', fontSize: '0.9rem', color: '#F9F9F9' }}>
+                        <CheckCircle2 className="w-4 h-4 text-[#E85002] shrink-0 mt-1" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div style={{ marginTop: '1.25rem', padding: '1rem', borderRadius: '1rem', background: '#111111', border: '1px solid #333333' }}>
+                    <p style={{ fontSize: '0.8rem', fontWeight: 600, color: '#E85002' }}>{selectedService.faq.q}</p>
+                    <p style={{ fontSize: '0.85rem', color: '#A7A7A7', marginTop: '0.25rem' }}>{selectedService.faq.a}</p>
+                  </div>
+                </>
+              ) : (
+                <div style={{ marginTop: '1.25rem', display: 'grid', gap: '1rem' }}>
+                  <div style={{ padding: '1rem', borderRadius: '1rem', background: '#111111', border: '1px solid #333333' }}>
+                    <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#646464', fontWeight: 600 }}>
+                      The Pain
+                    </span>
+                    <p style={{ marginTop: '0.35rem', fontSize: '0.95rem', color: '#F9F9F9' }}>
+                      {selectedIndustry.pain}
+                    </p>
+                  </div>
+                  <div style={{ padding: '1rem', borderRadius: '1rem', background: 'rgba(232,80,2,0.12)', border: '1px solid #E85002' }}>
+                    <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#E85002', fontWeight: 600 }}>
+                      The Growth Monks Fix
+                    </span>
+                    <p style={{ marginTop: '0.35rem', fontSize: '0.95rem', color: '#F9F9F9' }}>
+                      {selectedIndustry.fix}
+                    </p>
+                  </div>
                 </div>
-                <div style={{ padding: '1rem', borderRadius: '1rem', background: 'rgba(232,80,2,0.12)', border: '1px solid #E85002' }}>
-                  <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#E85002', fontWeight: 600 }}>
-                    The Growth Monks Fix
-                  </span>
-                  <p style={{ marginTop: '0.35rem', fontSize: '0.95rem', color: '#F9F9F9' }}>
-                    {selectedIndustry.fix}
-                  </p>
-                </div>
-              </div>
-            )}
+              )}
+            </BlurFade>
 
             <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
               <a

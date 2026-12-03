@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { PROCESS_STEPS } from '@/data/growthMonksData'
+import { FlipText } from '@/components/ui/flip-text'
 
 const STEP_ANGLE = 28
 const PARTICLE_COUNT = 1100
@@ -293,20 +294,21 @@ export function ProcessDial() {
         <div className="shell pdial__top">
           <span className="eyebrow">How we work</span>
           <h2 className="pdial__heading" id="process-title">
-            From Goal to Growth in Five Steps.
+            <FlipText duration={1.0}>From Goal to Growth in Five Steps.</FlipText>
           </h2>
           <span className="counter pdial__counter">
             <b>{PROCESS_STEPS[activeIndex].step}</b> / 05
           </span>
         </div>
 
-        {/* Left Rotating Arc Dial */}
+        {/* Rotating Arc Dial (uses CSS --step-angle & --dial-dir for both desktop and mobile) */}
         <div className="pdial__dial" aria-hidden="true">
           <div className="pdial__ring" />
           <div
             className="pdial__wheel"
             style={{
-              transform: `rotate(${-continuousIndex * STEP_ANGLE}deg)`,
+              '--dial': continuousIndex,
+              transform: 'rotate(calc(var(--dial, 0) * var(--step-angle) * var(--dial-dir, 1) * -1))',
               transition: 'transform 80ms linear',
             }}
           >

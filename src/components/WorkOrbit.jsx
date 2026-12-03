@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { CASE_STUDIES, INDUSTRIES } from '@/data/growthMonksData'
+import { FlipText } from '@/components/ui/flip-text'
 
 const RADIUS = 6
 const CAMERA_Z = 19
@@ -513,7 +514,7 @@ export function WorkOrbit({ onSelectIndustry }) {
 
         <h2 className="work-orbit__title t-mega lines is-in" id="work-title">
           <span>
-            <span>Built for growth.</span>
+            <FlipText duration={1.05}>Built for growth.</FlipText>
           </span>
           <span>
             <span className="soft">

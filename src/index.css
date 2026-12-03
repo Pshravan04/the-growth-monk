@@ -56,7 +56,49 @@
   background: linear-gradient(180deg, #000000 0%, #F9F9F9 100%);
 }
 
-/* Native <dialog> scroll containment */
+/* Native <dialog> scroll containment, hidden scrollbar, & smooth card-reveal transitions */
+dialog.detail-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: 90svh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  opacity: 0;
+  filter: blur(12px);
+  clip-path: inset(6% 3% 6% 3% round 1.5rem);
+  transform: perspective(1200px) rotateX(7deg) scale(0.92) translateY(22px);
+  transition:
+    opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.52s cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 0.55s allow-discrete,
+    display 0.55s allow-discrete;
+}
+
+dialog.detail-dialog::-webkit-scrollbar {
+  display: none;
+}
+
+dialog.detail-dialog[open] {
+  opacity: 1;
+  filter: blur(0px);
+  clip-path: inset(0% 0% 0% 0% round 1.5rem);
+  transform: perspective(1200px) rotateX(0deg) scale(1) translateY(0);
+}
+
+@starting-style {
+  dialog.detail-dialog[open] {
+    opacity: 0;
+    filter: blur(12px);
+    clip-path: inset(6% 3% 6% 3% round 1.5rem);
+    transform: perspective(1200px) rotateX(7deg) scale(0.92) translateY(22px);
+  }
+}
+
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
@@ -64,7 +106,100 @@ dialog:modal {
 
 dialog::backdrop {
   background-color: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(10px);
   overflow: hidden;
   overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    backdrop-filter 0.35s ease,
+    overlay 0.35s allow-discrete,
+    display 0.35s allow-discrete;
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Hide default cursor on desktop fine-pointer devices when PixelCursor is active */
+@media (pointer: fine) {
+  html,
+  body,
+  a,
+  button,
+  summary,
+  input,
+  textarea,
+  select,
+  label {
+    cursor: none !important;
+  }
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .pixel-cursor-core,
+  .pixel-cursor-reticle {
+    display: none !important;
+  }
+}
+
+@keyframes rotateWordIn {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(45%) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cta-rotate-word {
+  display: inline-block;
+  animation: rotateWordIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 3D Scroll-Triggered FlipText Animation */
+@keyframes flipTextChar {
+  0% {
+    opacity: 0;
+    transform: rotateX(-90deg) translateY(0.28em);
+    filter: blur(4px);
+  }
+  65% {
+    opacity: 1;
+    transform: rotateX(12deg) translateY(-0.04em);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateX(0deg) translateY(0);
+    filter: blur(0px);
+  }
+}
+
+.flip-text-wrapper .flip-char {
+  opacity: 0;
+  transform-origin: 50% 60%;
+  backface-visibility: hidden;
+}
+
+.flip-text-wrapper.is-inview .flip-char {
+  animation: flipTextChar var(--flip-duration, 1.1s) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--flip-delay, 0s) var(--flip-iteration, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-text-wrapper .flip-char {
+    opacity: 1 !important;
+    animation: none !important;
+  }
 }

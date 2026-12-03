@@ -2271,3 +2271,305 @@ html[data-intro] .hero [data-enter] { animation-delay: calc(var(--intro-delay) +
 [data-seam]::before {
   display: none !important;
 }
+
+/* Responsive hero headline: compact on phone, bold on tablet/desktop */
+.hero__title,
+.hero__title h1 {
+  font-size: clamp(1.45rem, 5.2vw, 1.95rem) !important;
+  line-height: 1.06;
+  letter-spacing: var(--tracking-heading);
+  font-weight: 500;
+}
+
+@media (min-width: 48rem) {
+  .hero__title,
+  .hero__title h1 {
+    font-size: clamp(2.25rem, min(1.5rem + 2.3vw, 6svh), 4rem) !important;
+    line-height: 1.03;
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero__title {
+    grid-column: 1 / span 8 !important;
+  }
+}
+
+/* Contact section typography & form polish */
+.contact__head .t-display {
+  font-size: clamp(2.1rem, 3.2vw, 3.35rem) !important;
+  line-height: 1.03 !important;
+}
+
+.cform__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.cform__title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #000000;
+}
+
+.cform__subtitle {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: #646464;
+}
+
+.cform__badge {
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: rgba(232, 80, 2, 0.1);
+  color: #E85002;
+  border: 1px solid rgba(232, 80, 2, 0.25);
+  padding: 0.28rem 0.7rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ==========================================================================
+   CENTERED EDITORIAL CTA + ARCHITECTURAL DARK FOOTER
+   ========================================================================== */
+.cta-banner {
+  background-color: #F9F9F9;
+  color: #000000;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding: clamp(5rem, 10vw, 8.5rem) 0;
+  text-align: center;
+}
+
+.cta-banner__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cta-banner__eyebrow {
+  max-width: 26rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #646464;
+  margin-bottom: 1.75rem;
+}
+
+.cta-banner__title {
+  font-size: clamp(2.25rem, 5.4vw, 4.75rem);
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: #000000;
+}
+
+.cta-banner__rotate-wrap {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  color: #E85002;
+}
+
+.cta-banner__actions {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.cta-banner__btn-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: #000000;
+  color: #F9F9F9;
+  padding: 0.95rem 1.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.cta-banner__btn-dark:hover {
+  background-color: #E85002;
+  transform: translateY(-2px);
+}
+
+.cta-banner__btn-arrow {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 0.85rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.cta-banner__btn-light {
+  display: inline-flex;
+  align-items: center;
+  background-color: #FFFFFF;
+  color: #000000;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  padding: 0.95rem 1.4rem;
+  border-radius: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.cta-banner__btn-light:hover {
+  border-color: #E85002;
+  color: #E85002;
+}
+
+.craft-footer {
+  background-color: #000000;
+  color: #F9F9F9;
+  padding: clamp(3.5rem, 6vw, 5.5rem) 0 2rem;
+}
+
+.craft-footer__top {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem;
+  padding-bottom: 3.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (min-width: 64rem) {
+  .craft-footer__top {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 4rem;
+  }
+}
+
+.craft-footer__navs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.craft-footer__col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: #A7A7A7;
+}
+
+.craft-footer__col a:hover {
+  color: #F9F9F9;
+}
+
+.craft-footer__news-title {
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: #F9F9F9;
+}
+
+.craft-footer__news-form {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  max-width: 30rem;
+}
+
+.craft-footer__news-form input {
+  flex: 1 1 14rem;
+  background-color: #0A0A0A;
+  border: 1px solid #333333;
+  color: #F9F9F9;
+  padding: 0.8rem 1rem;
+  font-size: 0.88rem;
+}
+
+.craft-footer__news-form input:focus {
+  outline: none;
+  border-color: #E85002;
+}
+
+.craft-footer__news-form button {
+  background-color: #F9F9F9;
+  color: #000000;
+  padding: 0.8rem 1.5rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.craft-footer__news-form button:hover {
+  background-color: #E85002;
+  color: #F9F9F9;
+}
+
+.craft-footer__news-done {
+  margin-top: 1rem;
+  font-size: 0.88rem;
+  color: #E85002;
+}
+
+.craft-footer__nap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2rem;
+  padding: 2.75rem 0;
+}
+
+.craft-footer__nap-label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #646464;
+  margin-bottom: 0.5rem;
+}
+
+.craft-footer__nap-val {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #F9F9F9;
+}
+
+.craft-footer__wordmark {
+  font-size: clamp(2.2rem, 8.8vw, 9rem);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: #E85002;
+  padding: 1rem 0 1.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: none;
+}
+
+.craft-footer__wordmark sup {
+  font-size: 0.26em;
+  vertical-align: super;
+  margin-left: 0.15em;
+}
+
+.craft-footer__bottom {
+  padding-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #646464;
+}
