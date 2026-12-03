@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, CheckCircle2, X } from 'lucide-react'
 import { HeroParticles } from '@/components/HeroParticles'
 import { SeamDivider } from '@/components/SeamDivider'
@@ -8,6 +8,13 @@ import { IntroLoader } from '@/components/IntroLoader'
 import { ClientLogoCarousel } from '@/components/ClientLogoCarousel'
 import { PixelCursor } from '@/components/PixelCursor'
 import { FooterWordmarkParticles } from '@/components/FooterWordmarkParticles'
+import { BlogSection } from '@/components/BlogSection'
+import { HeroStatsStrip } from '@/components/HeroStatsStrip'
+import { isSecretPortalHash } from '@/utils/portalAuth'
+
+const BlogAdminPortal = lazy(() =>
+  import('@/components/BlogAdminPortal').then((m) => ({ default: m.BlogAdminPortal }))
+)
 import { WaveGridBackground } from '@/components/ui/wave-grid-background'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { BorderBeam } from '@/components/ui/border-beam'
@@ -73,10 +80,10 @@ function GrowthMonksLogo({ className = '', variant = 'dark' }) {
 }
 
 const ROTATING_CTA_PHRASES = [
-  'WILL REMEMBER?',
-  "CAN'T IGNORE?",
-  'TURN INTO SALES?',
-  'SCALE EVERY MONTH?',
+  'WITH STRATEGY.',
+  'WITH PERFORMANCE.',
+  'WITH SYSTEMS.',
+  'WITH MOMENTUM.',
 ]
 
 export default function App() {
@@ -85,16 +92,44 @@ export default function App() {
   const [ctaPhraseIdx, setCtaPhraseIdx] = useState(0)
   const [newsletterSent, setNewsletterSent] = useState(false)
   const [istTime, setIstTime] = useState('--:--')
-  const [formState, setFormState] = useState('idle') // idle | sending | sent
+  const [formState, setFormState] = useState('idle') // idle | sending | sent | error
+  const [formError, setFormError] = useState('')
+  const [quickFormState, setQuickFormState] = useState('idle') // idle | sending | sent | error
+  const [quickFormError, setQuickFormError] = useState('')
+  const [enquiryContext, setEnquiryContext] = useState('Growth Partnership')
+  const [isPortalRoute, setIsPortalRoute] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    const checkPortalHash = async () => {
+      const matched = await isSecretPortalHash(window.location.hash)
+      if (!active) return
+      if (matched) {
+        setIsPortalRoute(true)
+        // Scrub the secret route from the address bar & browser history immediately
+        window.history.replaceState(null, '', '#/')
+      }
+    }
+    checkPortalHash()
+    window.addEventListener('hashchange', checkPortalHash)
+    return () => {
+      active = false
+      window.removeEventListener('hashchange', checkPortalHash)
+    }
+  }, [])
 
   const menuDialogRef = useRef(null)
   const detailDialogRef = useRef(null)
+  const enquiryDialogRef = useRef(null)
   const formId = useId()
 
   useDialogLightDismiss(menuDialogRef)
   useDialogLightDismiss(detailDialogRef, () => {
     setSelectedService(null)
     setSelectedIndustry(null)
+  })
+  useDialogLightDismiss(enquiryDialogRef, () => {
+    setQuickFormState('idle')
   })
 
   // Live Mumbai (IST) clock in hero__meta like miscstudio.nl
@@ -164,34 +199,110 @@ export default function App() {
     setSelectedIndustry(null)
   }
 
-  const handleContactSubmit = (e) => {
+  const openQuickEnquiry = (contextLabel = 'Growth Partnership') => {
+    setEnquiryContext(contextLabel)
+    setQuickFormState('idle')
+    if (detailDialogRef.current?.open) {
+      detailDialogRef.current.close()
+      setSelectedService(null)
+      setSelectedIndustry(null)
+    }
+    if (menuDialogRef.current?.open) {
+      menuDialogRef.current.close()
+    }
+    enquiryDialogRef.current?.showModal()
+  }
+
+  const closeEnquiry = () => {
+    enquiryDialogRef.current?.close()
+    setQuickFormState('idle')
+  }
+
+  const submitLeadToPhp = async (formEl, sourceLabel) => {
+    const fd = new FormData(formEl)
+    if (!fd.get('source')) fd.set('source', sourceLabel)
+    const res = await fetch('/send-lead.php', {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: fd,
+    })
+    const contentType = res.headers.get('content-type') || ''
+    if (contentType.includes('application/json')) {
+      const data = await res.json()
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Could not send enquiry. Please try again.')
+      }
+      return data
+    }
+    if (!res.ok) {
+      throw new Error('Could not send enquiry. Please try again.')
+    }
+    return { ok: true }
+  }
+
+  const handleQuickEnquirySubmit = async (e) => {
     e.preventDefault()
+    const formEl = e.currentTarget
+    setQuickFormError('')
+    setQuickFormState('sending')
+    try {
+      await submitLeadToPhp(formEl, enquiryContext)
+      setQuickFormState('sent')
+      formEl.reset()
+    } catch (err) {
+      setQuickFormState('error')
+      setQuickFormError(err.message || 'Please check your details and try again.')
+    }
+  }
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault()
+    const formEl = e.currentTarget
+    setFormError('')
     setFormState('sending')
-    setTimeout(() => {
+    try {
+      await submitLeadToPhp(formEl, 'Contact Section Form')
       setFormState('sent')
-      e.target.reset()
-      setTimeout(() => setFormState('idle'), 4000)
-    }, 650)
+      formEl.reset()
+      setTimeout(() => setFormState('idle'), 5000)
+    } catch (err) {
+      setFormState('error')
+      setFormError(err.message || 'Please check your details and try again.')
+    }
   }
 
   const toolsMarquee = [
-    'SEO Services',
-    'Google Ads',
-    'Meta Ads',
-    'Local SEO',
-    'Google Business Profile',
-    'B2B Lead Gen',
-    'React & Vite',
-    'WordPress',
-    'WhatsApp Funnels',
-    'Reels & Video',
-    'Core Web Vitals',
-    'GA4 & Tag Manager',
-    'Brand Identity',
-    'Content Marketing',
+    'Performance Marketing',
+    'Meta & Google Ads',
+    'High-Ticket Lead Gen',
+    'D2C & E-commerce Sales',
+    'Conversion Websites',
+    'UI/UX & CRO',
+    'Brand Strategy',
+    'Reels & Content Shoots',
+    'WhatsApp Automation',
+    'CRM & AI Workflows',
+    'Agentic AI Solutions',
+    'Mumbai · India · Global',
   ]
 
   const wordmarkLetters = 'THE GROWTH MONKS'.split('')
+
+  if (isPortalRoute) {
+    return (
+      <>
+        <PixelCursor />
+        <Suspense fallback={<div style={{ minHeight: '100svh', background: '#050505' }} />}>
+          <BlogAdminPortal
+            onExit={() => {
+              window.location.hash = '#top'
+              setIsPortalRoute(false)
+            }}
+          />
+        </Suspense>
+      </>
+    )
+  }
 
   return (
     <>
@@ -212,7 +323,15 @@ export default function App() {
           <GrowthMonksLogo variant="white" />
         </a>
         <nav className="header-actions" aria-label="Quick links">
-          <a className="header-control header-control--cta" aria-label="Free Audit" href="#contact">
+          <a
+            className="header-control header-control--cta"
+            aria-label="Quick Growth Enquiry"
+            href="#contact"
+            onClick={(e) => {
+              e.preventDefault()
+              openQuickEnquiry('Quick Growth Enquiry')
+            }}
+          >
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
               <path d="M3 5.5l7 5 7-5" />
@@ -320,8 +439,8 @@ export default function App() {
 
           <div className="shell grid-page hero__grid">
             <p className="hero__meta">
-              <span className="status">Accepting new growth clients</span>
-              <span>Virar East, Mumbai</span>
+              <span className="status">5.5+ Years of Building Growth</span>
+              <span>Mumbai · India · Global</span>
               <span>
                 <time>{istTime}</time> in Mumbai
               </span>
@@ -329,43 +448,58 @@ export default function App() {
 
             <BlurFade delay={0.08} duration={0.5} className="hero__title">
               <h1>
-                <FlipText duration={1.15}>Digital Marketing Agency in Vasai-Virar.</FlipText>{' '}
-                <span className="sheen">
-                  That turns clicks into enquiries, calls and sales across Mumbai &amp; India.
+                <span className="gradient-text">
+                  <FlipText duration={1.15}>Independent Growth &amp; Performance Partner.</FlipText>
                 </span>
               </h1>
+              <p
+                style={{
+                  marginTop: '1.35rem',
+                  color: '#000000',
+                  fontSize: 'clamp(1.05rem, 1.3vw, 1.32rem)',
+                  lineHeight: 1.6,
+                  letterSpacing: '0.005em',
+                  maxWidth: '48ch',
+                  fontWeight: 450,
+                }}
+              >
+                Growth is the only KPI we believe in. We help ambitious businesses attract the right
+                customers, convert more opportunities and build brands that move forward.
+              </p>
             </BlurFade>
 
             <BlurFade delay={0.18} duration={0.5} className="hero__offer">
               <div className="btn-pair">
-                <a className="btn" data-variant="primary" href="#contact">
+                <a
+                  className="btn"
+                  data-variant="primary"
+                  href="#contact"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    openQuickEnquiry('Hero · Let’s Build Growth')
+                  }}
+                >
                   <span className="btn__copy">
-                    <span className="btn__label">Get My Free Growth Audit</span>
-                    <span className="btn__caption">Free audit &middot; Reply in 1 working day</span>
+                    <span className="btn__label">Let&apos;s Build Growth</span>
+                    <span className="btn__caption">No templates · Strategy built for growth</span>
                   </span>
                   <span className="btn__reveal" aria-hidden="true">
                     <span className="btn__copy">
-                      <span className="btn__label">Get My Free Growth Audit</span>
-                      <span className="btn__caption">Free audit &middot; Reply in 1 working day</span>
+                      <span className="btn__label">Let&apos;s Build Growth</span>
+                      <span className="btn__caption">No templates · Strategy built for growth</span>
                     </span>
                   </span>
                   <span className="btn__arrow" aria-hidden="true">
                     <ArrowSvg />
                   </span>
                 </a>
-                <a
-                  className="btn"
-                  data-variant="secondary"
-                  href={BRAND_INFO.whatsappHref}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a className="btn" data-variant="secondary" href="#services-list">
                   <span className="btn__copy">
-                    <span className="btn__label">WhatsApp Us</span>
+                    <span className="btn__label">Explore What We Do</span>
                   </span>
                   <span className="btn__reveal" aria-hidden="true">
                     <span className="btn__copy">
-                      <span className="btn__label">WhatsApp Us</span>
+                      <span className="btn__label">Explore What We Do</span>
                     </span>
                   </span>
                   <span className="btn__arrow" aria-hidden="true">
@@ -375,6 +509,8 @@ export default function App() {
               </div>
             </BlurFade>
           </div>
+
+          <HeroStatsStrip />
 
           <div className="shell wordmark">
             <hr />
@@ -408,9 +544,9 @@ export default function App() {
               Approach &amp; Why The Growth Monks
             </h2>
             <p className="statement" style={{ marginBottom: 'var(--space-2xl)' }}>
-              <FlipText duration={1.1}>Marketing should pay for itself.</FlipText> Most agencies hand you reports full of likes — we
-              connect every rupee you spend to{' '}
-              <span className="accent">a lead, call or sale you can count.</span>
+              <FlipText duration={1.1}>We don&apos;t just run marketing. We build growth engines.</FlipText> No vanity metrics. No
+              cookie-cutter playbooks. Just strategy, creativity, technology and performance working together to{' '}
+              <span className="accent">move your business forward.</span>
             </p>
 
             <div className="bento">
@@ -421,24 +557,24 @@ export default function App() {
                 </div>
                 <div style={{ display: 'grid', gap: 'var(--space-sm)' }}>
                   <h3 className="t-narrative balance">
-                    <FlipText duration={1.0}>One team.</FlipText>
+                    <FlipText duration={1.0}>Your business needs a growth partner.</FlipText>
                     <br />
-                    <span className="soft">Every growth channel under one roof.</span>
+                    <span className="soft">Not another agency.</span>
                   </h3>
                   <p>
-                    Based in Virar East, serving Vasai-Virar, Mumbai and India. Trusted by
-                    manufacturers, clinics, institutes and local brands including{' '}
-                    {BRAND_INFO.trustedClients.join(', ')}.
+                    5.5+ years of building growth. Rooted in India across Mumbai, Delhi, Bengaluru,
+                    Hyderabad, Kolkata, Goa &amp; Ahmedabad — and working globally in Canada, the USA
+                    and Australia. Trusted by {BRAND_INFO.trustedClients.join(', ')}.
                   </p>
                 </div>
                 <div className="bento__foot">
                   <a className="btn btn--compact" data-variant="secondary" href="#services-list">
                     <span className="btn__copy">
-                      <span className="btn__label">Explore 7 services</span>
+                      <span className="btn__label">Explore 5 capabilities</span>
                     </span>
                     <span className="btn__reveal" aria-hidden="true">
                       <span className="btn__copy">
-                        <span className="btn__label">Explore 7 services</span>
+                        <span className="btn__label">Explore 5 capabilities</span>
                       </span>
                     </span>
                     <span className="btn__arrow" aria-hidden="true">
@@ -454,7 +590,7 @@ export default function App() {
                   <h3 className="t-heading">
                     {reason.title}.
                     <br />
-                    <span className="soft">Outcome-led execution.</span>
+                    <span className="soft">{reason.subtitle}</span>
                   </h3>
                   <p>{reason.body}</p>
                 </article>
@@ -463,9 +599,9 @@ export default function App() {
               <article className="card bento__full" data-reveal id="services-list">
                 <div className="section__head" style={{ margin: 0 }}>
                   <h3 className="t-heading">
-                    <FlipText duration={1.05}>Seven ways we grow your business.</FlipText>
+                    <FlipText duration={1.05}>Beyond the marketing checklist.</FlipText>
                     <br />
-                    <span className="soft">Click any capability to inspect deliverables &amp; FAQ.</span>
+                    <span className="soft">Five connected capabilities — click any to inspect deliverables &amp; FAQ.</span>
                   </h3>
                 </div>
 
@@ -551,21 +687,21 @@ export default function App() {
           <div className="shell">
             <div className="section__head">
               <div className="section__intro">
-                <span className="eyebrow">Where &amp; How We Engage</span>
+                <span className="eyebrow">Rooted in India &middot; Working Across Borders</span>
                 <h2 className="t-display lines" id="pricing-title" data-reveal>
                   <span>
-                    <FlipText duration={1.0}>Choose.</FlipText>
+                    <FlipText duration={1.0}>5.5+ Years.</FlipText>
                   </span>
                   <span>
                     <span className="soft">
-                      <FlipText duration={1.1} delay={0.12}>Your growth track.</FlipText>
+                      <FlipText duration={1.1} delay={0.12}>Of building growth.</FlipText>
                     </span>
                   </span>
                 </h2>
               </div>
               <p className="section__aside" data-reveal>
-                Built for small and mid-size budgets. We start where the return is highest and
-                expand only when the numbers justify it.
+                Local understanding. Global perspective. One growth mindset — built around your
+                business, not our service list.
               </p>
             </div>
 
@@ -577,8 +713,8 @@ export default function App() {
                     <h3 className="t-title">{LOCATIONS[0].label}</h3>
                   </div>
                   <div className="plan__price">
-                    <span className="plan__from">Local Dominance</span>
-                    <span className="plan__amount plan__amount--text">Virar &middot; Vasai</span>
+                    <span className="plan__from">Western &amp; Metro Hubs</span>
+                    <span className="plan__amount plan__amount--text">Mumbai · Navi Mumbai · Goa</span>
                   </div>
                 </div>
                 <div className="plan__body">
@@ -588,13 +724,21 @@ export default function App() {
                       <li key={h}>{h}</li>
                     ))}
                   </ul>
-                  <a className="btn btn--block" data-variant="grey" href="#contact">
+                  <a
+                    className="btn btn--block"
+                    data-variant="grey"
+                    href="#contact"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      openQuickEnquiry(LOCATIONS[0].label)
+                    }}
+                  >
                     <span className="btn__copy">
-                      <span className="btn__label">Start Local Growth</span>
+                      <span className="btn__label">Let&apos;s Build Growth</span>
                     </span>
                     <span className="btn__reveal" aria-hidden="true">
                       <span className="btn__copy">
-                        <span className="btn__label">Start Local Growth</span>
+                        <span className="btn__label">Let&apos;s Build Growth</span>
                       </span>
                     </span>
                     <span className="btn__arrow" aria-hidden="true">
@@ -610,11 +754,11 @@ export default function App() {
                   <div className="grain" aria-hidden="true" />
                   <div className="plan__name-row">
                     <h3 className="t-title">{LOCATIONS[1].label}</h3>
-                    <span className="plan__badge">Full-Funnel Scale</span>
+                    <span className="plan__badge">Performance-First</span>
                   </div>
                   <div className="plan__price">
-                    <span className="plan__from">Performance Team</span>
-                    <span className="plan__amount plan__amount--text">SEO + Ads + Web</span>
+                    <span className="plan__from">Connected Growth Engine</span>
+                    <span className="plan__amount plan__amount--text">Delhi · BLR · Hyd · Kol · Ahd</span>
                   </div>
                 </div>
                 <div className="plan__body">
@@ -624,13 +768,21 @@ export default function App() {
                       <li key={h}>{h}</li>
                     ))}
                   </ul>
-                  <a className="btn btn--block" data-variant="primary" href="#contact">
+                  <a
+                    className="btn btn--block"
+                    data-variant="primary"
+                    href="#contact"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      openQuickEnquiry(LOCATIONS[1].label)
+                    }}
+                  >
                     <span className="btn__copy">
-                      <span className="btn__label">Book Mumbai Strategy Call</span>
+                      <span className="btn__label">Let&apos;s Talk Growth</span>
                     </span>
                     <span className="btn__reveal" aria-hidden="true">
                       <span className="btn__copy">
-                        <span className="btn__label">Book Mumbai Strategy Call</span>
+                        <span className="btn__label">Let&apos;s Talk Growth</span>
                       </span>
                     </span>
                     <span className="btn__arrow" aria-hidden="true">
@@ -647,8 +799,8 @@ export default function App() {
                     <h3 className="t-title">{LOCATIONS[2].label}</h3>
                   </div>
                   <div className="plan__price">
-                    <span className="plan__from">Remote-First</span>
-                    <span className="plan__amount plan__amount--text">Pan-India &amp; Export</span>
+                    <span className="plan__from">Cross-Border Growth</span>
+                    <span className="plan__amount plan__amount--text">Canada · USA · Australia</span>
                   </div>
                 </div>
                 <div className="plan__body">
@@ -658,13 +810,21 @@ export default function App() {
                       <li key={h}>{h}</li>
                     ))}
                   </ul>
-                  <a className="btn btn--block" data-variant="ink" href="#contact">
+                  <a
+                    className="btn btn--block"
+                    data-variant="ink"
+                    href="#contact"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      openQuickEnquiry(LOCATIONS[2].label)
+                    }}
+                  >
                     <span className="btn__copy">
-                      <span className="btn__label">Request National Roadmap</span>
+                      <span className="btn__label">Book Strategy Call</span>
                     </span>
                     <span className="btn__reveal" aria-hidden="true">
                       <span className="btn__copy">
-                        <span className="btn__label">Request National Roadmap</span>
+                        <span className="btn__label">Book Strategy Call</span>
                       </span>
                     </span>
                     <span className="btn__arrow" aria-hidden="true">
@@ -683,7 +843,7 @@ export default function App() {
             <hr style={{ marginBottom: 'var(--space-2xl)' }} />
             <div className="faq">
               <div className="faq__head">
-                <span className="eyebrow">FAQ</span>
+                <span className="eyebrow">Good Questions &middot; Straight Answers</span>
                 <h2 className="t-display lines" id="faq-title" data-reveal>
                   <span>
                     <FlipText duration={1.0}>Your questions.</FlipText>
@@ -695,13 +855,13 @@ export default function App() {
                   </span>
                 </h2>
                 <p className="section__aside">
-                  Not in the list? Ask it in the audit form below or call {BRAND_INFO.phone}.
+                  Not in the list? Tell us about your business below or call {BRAND_INFO.phone}.
                 </p>
               </div>
 
               <div className="faq__list">
                 <div className="faq__group">
-                  <h3 className="faq__group-title">Agency &amp; Audit</h3>
+                  <h3 className="faq__group-title">Positioning &amp; Fit</h3>
                   {FAQS.slice(0, 3).map((faq) => (
                     <details key={faq.q} className="qa" name="faq">
                       <summary>
@@ -713,7 +873,7 @@ export default function App() {
                   ))}
                 </div>
                 <div className="faq__group">
-                  <h3 className="faq__group-title">Coverage &amp; Ownership</h3>
+                  <h3 className="faq__group-title">Engagement &amp; Scope</h3>
                   {FAQS.slice(3).map((faq) => (
                     <details key={faq.q} className="qa" name="faq">
                       <summary>
@@ -733,20 +893,21 @@ export default function App() {
         <section className="section" id="contact" data-surface="light" aria-labelledby="contact-title">
           <div className="shell contact">
             <div className="contact__head">
-              <span className="eyebrow">Free Growth Audit</span>
+              <span className="eyebrow">Let&apos;s Talk Business</span>
               <h2 className="t-display lines" id="contact-title" data-reveal>
                 <span>
-                  <FlipText duration={1.05}>Tired of mumbo jumbo?</FlipText>
+                  <FlipText duration={1.05}>Tell us where</FlipText>
                 </span>
                 <span>
                   <span className="soft">
-                    <FlipText duration={1.1} delay={0.12}>Let&apos;s speak growth.</FlipText>
+                    <FlipText duration={1.1} delay={0.12}>you want to grow.</FlipText>
                   </span>
                 </span>
               </h2>
               <p className="section__aside">
-                Tell us your goal. We will review your website, Google Business Profile, ads and
-                social pages — and show you the plan, price and timeline.
+                Every business has a different starting point. Tell us about yours — we&apos;ll take
+                a closer look at your goals, challenges and opportunities and figure out what growth
+                could look like together.
               </p>
 
               <div style={{ width: 'fit-content', borderRadius: '9999px', background: '#FFFFFF', padding: '0.5rem 1.1rem', border: '1px solid rgba(0,0,0,0.1)' }}>
@@ -773,87 +934,87 @@ export default function App() {
               <form className="cform" onSubmit={handleContactSubmit}>
                 <div className="cform__header">
                   <div>
-                    <h3 className="cform__title">Tell Us Your Goal. We&apos;ll Show You the Plan.</h3>
+                    <h3 className="cform__title">Tell Us Where You Want to Grow.</h3>
                     <p className="cform__subtitle">
-                      Get your custom growth roadmap within 2 working days.
+                      No generic sales pitch. Just a meaningful conversation about your business.
                     </p>
                   </div>
-                  <span className="cform__badge">Free Audit</span>
+                  <span className="cform__badge">Growth Call</span>
                 </div>
 
                 <div className="cform__row">
                   <div className="cfield">
                     <label className="cfield__label" htmlFor={`${formId}-name`}>
-                      Your name
+                      Your Name
                     </label>
-                    <input id={`${formId}-name`} type="text" placeholder="e.g. Rajesh Sharma" required />
+                    <input id={`${formId}-name`} name="name" type="text" placeholder="e.g. Rajesh Sharma" required />
                   </div>
                   <div className="cfield">
                     <label className="cfield__label" htmlFor={`${formId}-phone`}>
-                      Phone / WhatsApp
+                      Phone Number
                     </label>
-                    <input id={`${formId}-phone`} type="tel" placeholder="+91 98XXX XXXXX" required />
+                    <input id={`${formId}-phone`} name="phone" type="tel" placeholder="+91 98XXX XXXXX" required />
                   </div>
                 </div>
                 <div className="cform__row">
                   <div className="cfield">
                     <label className="cfield__label" htmlFor={`${formId}-email`}>
-                      Work email
+                      Work Email
                     </label>
-                    <input id={`${formId}-email`} type="email" placeholder="you@company.in" required />
+                    <input id={`${formId}-email`} name="email" type="email" placeholder="you@company.in" required />
                   </div>
                   <div className="cfield">
                     <label className="cfield__label" htmlFor={`${formId}-biz`}>
-                      Business type / City
+                      Business / Brand Name &amp; Industry
                     </label>
-                    <input id={`${formId}-biz`} type="text" placeholder="e.g. Manufacturer, Virar" />
+                    <input id={`${formId}-biz`} name="brand" type="text" placeholder="e.g. Studio Oak · Fashion D2C" />
                   </div>
                 </div>
                 <div className="cfield">
                   <label className="cfield__label" htmlFor={`${formId}-budget`}>
-                    Monthly marketing budget
+                    Monthly growth investment
                   </label>
                   <span className="cfield__select">
-                    <select id={`${formId}-budget`} defaultValue="">
-                      <option value="">Select your monthly budget range</option>
-                      <option value="starter">Under ₹25,000 / month</option>
-                      <option value="growth">₹25,000 – ₹50,000 / month</option>
-                      <option value="scale">₹50,000 – ₹1,00,000 / month</option>
-                      <option value="enterprise">₹1,00,000+ / month</option>
-                      <option value="one-time">One-time Website / Branding Project</option>
+                    <select id={`${formId}-budget`} name="budget" defaultValue="">
+                      <option value="">Select your monthly growth range</option>
+                      <option value="mid">₹40,000 – ₹1,00,000 / month</option>
+                      <option value="premium">₹1,00,000 – ₹3,00,000 / month</option>
+                      <option value="scale">₹3,00,000+ / month</option>
+                      <option value="one-time">Website / Branding / AI Automation Project</option>
                     </select>
                   </span>
                 </div>
                 <div className="cfield">
                   <label className="cfield__label" htmlFor={`${formId}-message`}>
-                    Your 90-day growth goal
+                    What are you looking to achieve?
                   </label>
                   <textarea
                     id={`${formId}-message`}
+                    name="message"
                     rows={3}
-                    placeholder="Tell us what leads, calls or sales you want in the next 90 days…"
+                    placeholder="Share your website / Instagram URL and what growth looks like for your business…"
                     required
                   />
                 </div>
                 <fieldset className="cservice">
                   <legend className="cservice__legend">
-                    What services do you need? <span className="cservice__hint">(select all that apply)</span>
+                    Capabilities you&apos;re exploring <span className="cservice__hint">(select all that apply)</span>
                   </legend>
                   <div className="cservice__grid">
                     <label className="cservice__card">
-                      <input type="checkbox" name="service" value="seo" />
-                      <span className="cservice__name">SEO &amp; Local Maps</span>
-                      <span className="cservice__desc">Page-one Google &amp; GBP rankings.</span>
+                      <input type="checkbox" name="service[]" value="Performance & Leads" />
+                      <span className="cservice__name">Performance &amp; Leads</span>
+                      <span className="cservice__desc">Meta &amp; Google Ads, D2C &amp; funnels.</span>
                     </label>
                     <label className="cservice__card">
-                      <input type="checkbox" name="service" value="ads" />
-                      <span className="cservice__name">Google &amp; Meta Ads</span>
-                      <span className="cservice__desc">Leads and WhatsApp enquiries.</span>
-                    </label>
-                    <label className="cservice__card">
-                      <input type="checkbox" name="service" value="web" />
+                      <input type="checkbox" name="service[]" value="Website & Branding" />
                       <span className="cservice__name">Website &amp; Branding</span>
-                      <span className="cservice__desc">Fast sites &amp; brand systems.</span>
+                      <span className="cservice__desc">Conversion UX, stores &amp; creative.</span>
+                    </label>
+                    <label className="cservice__card">
+                      <input type="checkbox" name="service[]" value="Content & AI Systems" />
+                      <span className="cservice__name">Content &amp; AI Systems</span>
+                      <span className="cservice__desc">Reels, shoots, WhatsApp &amp; CRM AI.</span>
                     </label>
                   </div>
                 </fieldset>
@@ -864,19 +1025,19 @@ export default function App() {
                     data-variant="primary"
                   >
                     <span className="btn__copy cform__labels">
-                      <span className="btn__label cform__submit-label">Get My Free Growth Audit</span>
+                      <span className="btn__label cform__submit-label">Let&apos;s Talk Growth</span>
                       <span className="btn__label cform__state cform__state--sending" aria-hidden="true">
                         Sending<i>.</i>
                         <i>.</i>
                         <i>.</i>
                       </span>
                       <span className="btn__label cform__state cform__state--sent" aria-hidden="true">
-                        Audit Requested
+                        Enquiry Sent
                       </span>
                     </span>
                     <span className="btn__reveal" aria-hidden="true">
                       <span className="btn__copy">
-                        <span className="btn__label">Get My Free Growth Audit</span>
+                        <span className="btn__label">Let&apos;s Talk Growth</span>
                       </span>
                     </span>
                     <span className="btn__arrow" aria-hidden="true">
@@ -892,16 +1053,25 @@ export default function App() {
                       </svg>
                     </span>
                   </button>
-                  <p className="cform__status" role="status" aria-live="polite">
+                  <p className="cform__status" role="status" aria-live="polite" style={formState === 'error' ? { color: '#DC2626' } : undefined}>
                     {formState === 'sent'
                       ? 'Thank you! We will reply within one working day.'
-                      : 'No spam, no pressure, no obligation.'}
+                      : formState === 'error'
+                        ? formError
+                        : 'No spam, no pressure, no obligation.'}
                   </p>
                 </div>
               </form>
             </div>
           </div>
         </section>
+
+        <SeamDivider from="#F9F9F9" to="#000000" height={96} />
+
+        {/* ── 8. Blog / Growth Insights (Dark #000000 Surface) ── */}
+        <BlogSection onOpenEnquiry={openQuickEnquiry} />
+
+        <SeamDivider from="#000000" to="#F9F9F9" height={96} />
       </main>
 
       {/* ── Centered Editorial CTA (Light #F9F9F9) + Architectural Dark Footer (#000000) ── */}
@@ -910,13 +1080,13 @@ export default function App() {
         <div className="cta-banner">
           <div className="shell cta-banner__inner">
             <p className="cta-banner__eyebrow">
-              We design and run performance marketing built to bring enquiries, calls and sales.
+              Your next stage of growth deserves more than another marketing campaign.
             </p>
 
             <h2 className="cta-banner__title">
               <FlipText duration={1.05}>READY TO BUILD</FlipText>
               <br />
-              <FlipText duration={1.15} delay={0.12}>GROWTH YOUR CUSTOMERS</FlipText>
+              <FlipText duration={1.15} delay={0.12}>SOMETHING THAT GROWS</FlipText>
               <br />
               <span className="cta-banner__rotate-wrap">
                 <span key={ctaPhraseIdx} className="cta-rotate-word">
@@ -926,8 +1096,15 @@ export default function App() {
             </h2>
 
             <div className="cta-banner__actions">
-              <a href="#contact" className="cta-banner__btn-dark">
-                <span>Let&apos;s Grow Together</span>
+              <a
+                href="#contact"
+                className="cta-banner__btn-dark"
+                onClick={(e) => {
+                  e.preventDefault()
+                  openQuickEnquiry('Final CTA · Let’s Build Growth')
+                }}
+              >
+                <span>Let&apos;s Build Growth</span>
                 <span className="cta-banner__btn-arrow">&rarr;</span>
               </a>
               <a
@@ -936,7 +1113,7 @@ export default function App() {
                 rel="noreferrer"
                 className="cta-banner__btn-light"
               >
-                WhatsApp Us
+                Talk To Our Team
               </a>
             </div>
           </div>
@@ -1061,32 +1238,62 @@ export default function App() {
             {/* Bottom Copyright Bar */}
             <div className="craft-footer__bottom">
               <span>ALL COPYRIGHT RESERVED. &copy; {BRAND_INFO.name.toUpperCase()} 2026</span>
-              <span>VASAI-VIRAR &middot; MUMBAI &middot; INDIA</span>
+              <span>MUMBAI, INDIA &middot; WORKING GLOBALLY</span>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* ── Service / Industry Detail Dialog (<dialog> with @starting-style blur + BorderBeam + BlurFade) ── */}
+      {/* ── Service / Industry Bottom Drawer (<dialog> bottom sheet with slide-up + BorderBeam + BlurFade) ── */}
       <dialog
         ref={detailDialogRef}
         closedby="any"
         aria-labelledby="detail-dialog-title"
         onClose={closeDetail}
-        className="detail-dialog overflow-hidden"
+        className="detail-dialog"
         style={{
-          width: 'min(92vw, 38rem)',
-          borderRadius: '1.5rem',
+          width: 'min(100vw, 64rem)',
+          maxWidth: '100vw',
+          maxHeight: '86svh',
+          overflow: 'hidden',
+          borderRadius: '1.75rem 1.75rem 0 0',
           background: '#000000',
           color: '#F9F9F9',
           border: '1px solid #333333',
-          padding: '2rem',
-          boxShadow: '0 32px 90px rgba(0, 0, 0, 0.75)',
+          borderBottom: 'none',
+          padding: 0,
+          boxShadow: '0 -24px 80px rgba(0, 0, 0, 0.85)',
         }}
       >
-        <BorderBeam colorFrom="#E85002" colorTo="#D9C3AB" size={180} duration={6} />
-        {(selectedService || selectedIndustry) && (
-          <div style={{ position: 'relative', zIndex: 1 }}>
+        <BorderBeam colorFrom="#E85002" colorTo="#D9C3AB" size={200} duration={6} />
+        {(selectedService || selectedIndustry) && (() => {
+          const activeIndustry = selectedIndustry
+            ? INDUSTRIES.find((ind) => ind.id === selectedIndustry.id) || selectedIndustry
+            : null
+          return (
+          <div
+            className="detail-drawer-scroll"
+            style={{
+              position: 'relative',
+              zIndex: 1,
+              maxHeight: '86svh',
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+              padding: '1.15rem 1.75rem 2rem',
+            }}
+          >
+            {/* Bottom Drawer Handle Pill */}
+            <div
+              aria-hidden="true"
+              style={{
+                width: '3rem',
+                height: '4px',
+                borderRadius: '9999px',
+                background: '#3A3A3A',
+                margin: '0 auto 1.1rem',
+              }}
+            />
+
             {/* Subtle Pixel-Dot Accent Strip */}
             <div
               aria-hidden="true"
@@ -1107,7 +1314,7 @@ export default function App() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: '#E85002' }}>
-                {selectedService ? selectedService.slug : selectedIndustry.slug}
+                {selectedService ? selectedService.slug : activeIndustry.slug}
               </span>
               <button
                 type="button"
@@ -1131,9 +1338,9 @@ export default function App() {
               </button>
             </div>
 
-            <BlurFade key={selectedService?.id || selectedIndustry?.id} delay={0.05} duration={0.38}>
+            <BlurFade key={selectedService?.id || activeIndustry?.id} delay={0.05} duration={0.38}>
               <h1 id="detail-dialog-title" style={{ marginTop: '1rem', fontSize: '1.75rem', fontWeight: 600, lineHeight: 1.15 }}>
-                {selectedService ? selectedService.h1 : selectedIndustry.h1}
+                {selectedService ? selectedService.h1 : activeIndustry.h1}
               </h1>
 
               {selectedService ? (
@@ -1157,29 +1364,82 @@ export default function App() {
               ) : (
                 <div style={{ marginTop: '1.25rem', display: 'grid', gap: '1rem' }}>
                   <div style={{ padding: '1rem', borderRadius: '1rem', background: '#111111', border: '1px solid #333333' }}>
-                    <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#646464', fontWeight: 600 }}>
-                      The Pain
-                    </span>
-                    <p style={{ marginTop: '0.35rem', fontSize: '0.95rem', color: '#F9F9F9' }}>
-                      {selectedIndustry.pain}
-                    </p>
-                  </div>
-                  <div style={{ padding: '1rem', borderRadius: '1rem', background: 'rgba(232,80,2,0.12)', border: '1px solid #E85002' }}>
                     <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#E85002', fontWeight: 600 }}>
-                      The Growth Monks Fix
+                      What We Do For You
                     </span>
-                    <p style={{ marginTop: '0.35rem', fontSize: '0.95rem', color: '#F9F9F9' }}>
-                      {selectedIndustry.fix}
-                    </p>
+                    {activeIndustry.whatWeDo?.length ? (
+                      <ul style={{ marginTop: '0.5rem', display: 'grid', gap: '0.4rem', listStyle: 'none', padding: 0 }}>
+                        {activeIndustry.whatWeDo.map((point) => (
+                          <li key={point} style={{ display: 'flex', gap: '0.5rem', fontSize: '0.88rem', lineHeight: 1.5, color: '#F9F9F9' }}>
+                            <span style={{ color: '#E85002', fontWeight: 700 }}>•</span>
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p style={{ marginTop: '0.35rem', fontSize: '0.95rem', lineHeight: 1.55, color: '#F9F9F9' }}>
+                        {activeIndustry.fix}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <span style={{ display: 'block', fontSize: '0.75rem', textTransform: 'uppercase', color: '#E85002', fontWeight: 600, marginBottom: '0.6rem' }}>
+                      What You Will Get
+                    </span>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(11.5rem, 1fr))',
+                        gap: '0.75rem',
+                      }}
+                    >
+                      {activeIndustry.deliverables?.map((item) => (
+                        <div
+                          key={item.title}
+                          style={{
+                            padding: '0.9rem 1rem',
+                            borderRadius: '1rem',
+                            background: 'rgba(232,80,2,0.08)',
+                            border: '1px solid rgba(232,80,2,0.45)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                            <CheckCircle2 className="w-4 h-4 text-[#E85002] shrink-0" />
+                            <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#F9F9F9' }}>
+                              {item.title}
+                            </span>
+                          </div>
+                          {item.points?.length ? (
+                            <ul style={{ marginTop: '0.45rem', display: 'grid', gap: '0.3rem', listStyle: 'none', padding: 0 }}>
+                              {item.points.map((pt) => (
+                                <li key={pt} style={{ display: 'flex', gap: '0.4rem', fontSize: '0.8rem', lineHeight: 1.45, color: '#D4D4D4' }}>
+                                  <span style={{ color: '#E85002' }}>•</span>
+                                  <span>{pt}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p style={{ marginTop: '0.35rem', fontSize: '0.82rem', lineHeight: 1.5, color: '#A7A7A7' }}>
+                              {item.detail}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
             </BlurFade>
 
             <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
-              <a
-                href="#contact"
-                onClick={closeDetail}
+              <button
+                type="button"
+                onClick={() =>
+                  openQuickEnquiry(
+                    selectedService ? selectedService.title : activeIndustry?.name || 'Growth Enquiry'
+                  )
+                }
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1190,14 +1450,297 @@ export default function App() {
                   padding: '0.75rem 1.5rem',
                   fontSize: '0.85rem',
                   fontWeight: 600,
+                  border: 0,
+                  cursor: 'pointer',
                 }}
               >
-                <span>Get My Free Growth Audit</span>
+                <span>Let&apos;s Build Growth</span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </button>
             </div>
           </div>
-        )}
+          )
+        })()}
+      </dialog>
+
+      {/* ── Quick Enquiry Popup (<dialog> centered modal with BorderBeam) ── */}
+      <dialog
+        ref={enquiryDialogRef}
+        closedby="any"
+        aria-labelledby="enquiry-dialog-title"
+        onClose={closeEnquiry}
+        className="enquiry-dialog"
+        style={{
+          width: 'min(92vw, 34rem)',
+          maxHeight: '88svh',
+          overflow: 'hidden',
+          borderRadius: '1.5rem',
+          background: '#000000',
+          color: '#F9F9F9',
+          border: '1px solid #333333',
+          padding: 0,
+          boxShadow: '0 32px 90px rgba(0, 0, 0, 0.85)',
+        }}
+      >
+        <BorderBeam colorFrom="#E85002" colorTo="#D9C3AB" size={180} duration={6} />
+        <div
+          className="detail-drawer-scroll"
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            maxHeight: '88svh',
+            overflowY: 'auto',
+            overscrollBehavior: 'contain',
+            padding: '1.75rem',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontFamily: 'monospace',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                color: '#E85002',
+              }}
+            >
+              Quick Enquiry &middot; {enquiryContext}
+            </span>
+            <button
+              type="button"
+              autoFocus
+              onClick={closeEnquiry}
+              aria-label="Close quick enquiry"
+              style={{
+                width: '2.25rem',
+                height: '2.25rem',
+                borderRadius: '9999px',
+                border: '1px solid #333333',
+                background: 'rgba(255,255,255,0.03)',
+                color: '#F9F9F9',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <h2
+            id="enquiry-dialog-title"
+            style={{ marginTop: '0.85rem', fontSize: '1.55rem', fontWeight: 600, lineHeight: 1.18 }}
+          >
+            Tell us where you want to grow.
+          </h2>
+          <p style={{ marginTop: '0.45rem', fontSize: '0.88rem', lineHeight: 1.5, color: '#A7A7A7' }}>
+            No generic sales pitch. Share a few details and we&apos;ll get back within 1 working day.
+          </p>
+
+          {quickFormState === 'sent' ? (
+            <div
+              style={{
+                marginTop: '1.35rem',
+                padding: '1.25rem',
+                borderRadius: '1rem',
+                background: 'rgba(232, 80, 2, 0.1)',
+                border: '1px solid rgba(232, 80, 2, 0.45)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#F9F9F9', fontWeight: 600 }}>
+                <CheckCircle2 className="w-5 h-5 text-[#E85002]" />
+                <span>Enquiry Received — We&apos;ll reach out shortly!</span>
+              </div>
+              <p style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#D4D4D4', lineHeight: 1.5 }}>
+                Need an immediate response? Message our growth team directly on WhatsApp.
+              </p>
+              <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                <a
+                  href={BRAND_INFO.whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    borderRadius: '9999px',
+                    background: '#E85002',
+                    color: '#F9F9F9',
+                    padding: '0.65rem 1.25rem',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  <span>Chat on WhatsApp</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+                <button
+                  type="button"
+                  onClick={closeEnquiry}
+                  style={{
+                    borderRadius: '9999px',
+                    border: '1px solid #333333',
+                    background: 'transparent',
+                    color: '#F9F9F9',
+                    padding: '0.65rem 1.25rem',
+                    fontSize: '0.82rem',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleQuickEnquirySubmit} style={{ marginTop: '1.25rem', display: 'grid', gap: '0.85rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '0.75rem' }}>
+                <div>
+                  <label htmlFor={`${formId}-q-name`} style={{ display: 'block', fontSize: '0.75rem', color: '#A7A7A7', marginBottom: '0.3rem' }}>
+                    Your Name *
+                  </label>
+                  <input
+                    id={`${formId}-q-name`}
+                    name="name"
+                    type="text"
+                    required
+                    placeholder="e.g. Rajesh Sharma"
+                    style={{
+                      width: '100%',
+                      borderRadius: '0.75rem',
+                      border: '1px solid #333333',
+                      background: '#111111',
+                      color: '#F9F9F9',
+                      padding: '0.65rem 0.85rem',
+                      fontSize: '0.88rem',
+                    }}
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${formId}-q-phone`} style={{ display: 'block', fontSize: '0.75rem', color: '#A7A7A7', marginBottom: '0.3rem' }}>
+                    Phone / WhatsApp *
+                  </label>
+                  <input
+                    id={`${formId}-q-phone`}
+                    name="phone"
+                    type="tel"
+                    required
+                    placeholder="+91 98XXX XXXXX"
+                    style={{
+                      width: '100%',
+                      borderRadius: '0.75rem',
+                      border: '1px solid #333333',
+                      background: '#111111',
+                      color: '#F9F9F9',
+                      padding: '0.65rem 0.85rem',
+                      fontSize: '0.88rem',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))', gap: '0.75rem' }}>
+                <div>
+                  <label htmlFor={`${formId}-q-email`} style={{ display: 'block', fontSize: '0.75rem', color: '#A7A7A7', marginBottom: '0.3rem' }}>
+                    Work Email
+                  </label>
+                  <input
+                    id={`${formId}-q-email`}
+                    name="email"
+                    type="email"
+                    placeholder="you@company.in"
+                    style={{
+                      width: '100%',
+                      borderRadius: '0.75rem',
+                      border: '1px solid #333333',
+                      background: '#111111',
+                      color: '#F9F9F9',
+                      padding: '0.65rem 0.85rem',
+                      fontSize: '0.88rem',
+                    }}
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${formId}-q-brand`} style={{ display: 'block', fontSize: '0.75rem', color: '#A7A7A7', marginBottom: '0.3rem' }}>
+                    Business / Brand Name
+                  </label>
+                  <input
+                    id={`${formId}-q-brand`}
+                    name="brand"
+                    type="text"
+                    placeholder="e.g. Studio Oak"
+                    style={{
+                      width: '100%',
+                      borderRadius: '0.75rem',
+                      border: '1px solid #333333',
+                      background: '#111111',
+                      color: '#F9F9F9',
+                      padding: '0.65rem 0.85rem',
+                      fontSize: '0.88rem',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor={`${formId}-q-goal`} style={{ display: 'block', fontSize: '0.75rem', color: '#A7A7A7', marginBottom: '0.3rem' }}>
+                  What are you looking to achieve? *
+                </label>
+                <textarea
+                  id={`${formId}-q-goal`}
+                  name="message"
+                  rows={3}
+                  required
+                  placeholder="Share your website/Instagram link & your growth goal…"
+                  style={{
+                    width: '100%',
+                    borderRadius: '0.75rem',
+                    border: '1px solid #333333',
+                    background: '#111111',
+                    color: '#F9F9F9',
+                    padding: '0.65rem 0.85rem',
+                    fontSize: '0.88rem',
+                    resize: 'vertical',
+                  }}
+                />
+              </div>
+
+              {quickFormState === 'error' && quickFormError && (
+                <p style={{ margin: 0, fontSize: '0.82rem', color: '#FF6B4A' }}>
+                  {quickFormError}
+                </p>
+              )}
+
+              <div style={{ marginTop: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <span style={{ fontSize: '0.75rem', color: '#8A8A8A' }}>
+                  Or call {BRAND_INFO.phone}
+                </span>
+                <button
+                  type="submit"
+                  disabled={quickFormState === 'sending'}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    borderRadius: '9999px',
+                    background: '#E85002',
+                    color: '#F9F9F9',
+                    padding: '0.75rem 1.5rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    border: 0,
+                    cursor: 'pointer',
+                    opacity: quickFormState === 'sending' ? 0.75 : 1,
+                  }}
+                >
+                  <span>{quickFormState === 'sending' ? 'Sending...' : "Let's Talk Growth"}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </dialog>
     </>
   )

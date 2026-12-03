@@ -1281,7 +1281,8 @@ hr { border: 0; border-top: 1px solid var(--rule); }
    section background is never tinted. */
 .gradient-text { display: inline-block; }
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  .gradient-text {
+  .gradient-text,
+  .gradient-text .flip-char {
     color: transparent;
     background-color: var(--brand-accent-deep);
     background-image:
@@ -1295,6 +1296,10 @@ hr { border: 0; border-top: 1px solid var(--rule); }
     -webkit-background-clip: text;
     background-clip: text;
     animation: gradient-text-drift 10s ease-in-out infinite alternate;
+  }
+  .gradient-text:has(.flip-char) {
+    background: none;
+    animation: none;
   }
 }
 @keyframes gradient-text-drift {
@@ -2584,4 +2589,17 @@ html[data-intro] .hero [data-enter] { animation-delay: calc(var(--intro-delay) +
   height: 26px !important;
   border-radius: 0 !important;
   object-fit: contain !important;
+}
+
+/* Prevent descenders (g, q, y, p) from being clipped in .lines / display headings */
+.lines > span {
+  overflow: visible !important;
+  padding-bottom: 0.12em;
+}
+
+.lines,
+.t-display,
+.t-mega,
+.work-orbit__title {
+  line-height: 1.06 !important;
 }

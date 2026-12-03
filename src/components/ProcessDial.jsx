@@ -201,6 +201,7 @@ export function ProcessDial() {
     const shapes = PROCESS_STEPS.map((_, idx) => sampleStepShape(idx))
 
     let animId
+    let isVisible = true
     let w = 0
     let h = 0
 
@@ -208,7 +209,8 @@ export function ProcessDial() {
       const rect = canvas.getBoundingClientRect()
       w = rect.width || 500
       h = rect.height || 600
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const isMobile = window.innerWidth < 768
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2)
       canvas.width = w * dpr
       canvas.height = h * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -231,6 +233,10 @@ export function ProcessDial() {
 
     let t = 0
     const render = () => {
+      if (!isVisible) {
+        animId = null
+        return
+      }
       t += 0.022
       ctx.clearRect(0, 0, w, h)
 
@@ -261,9 +267,21 @@ export function ProcessDial() {
       animId = requestAnimationFrame(render)
     }
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true
+        if (isVisible && !animId) {
+          animId = requestAnimationFrame(render)
+        }
+      },
+      { threshold: 0.01, rootMargin: '120px' }
+    )
+    io.observe(canvas)
+
     render()
     return () => {
-      cancelAnimationFrame(animId)
+      io.disconnect()
+      if (animId) cancelAnimationFrame(animId)
       window.removeEventListener('resize', resize)
     }
   }, [])

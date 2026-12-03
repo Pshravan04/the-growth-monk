@@ -15,4 +15,17 @@ export default defineConfig({
       ignored: ['**/*.pdf', 'public/images/**'],
     },
   },
+  build: {
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-three': ['three'],
+          'vendor-motion': ['framer-motion', 'motion'],
+          'vendor-icons': ['lucide-react'],
+        },
+      },
+    },
+  },
 })

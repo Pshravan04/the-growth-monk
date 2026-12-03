@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { CASE_STUDIES, INDUSTRIES } from '@/data/growthMonksData'
+import { INDUSTRIES } from '@/data/growthMonksData'
 import { FlipText } from '@/components/ui/flip-text'
 
 const RADIUS = 6
@@ -16,49 +16,10 @@ const FADE_FROM = 1.15
 const FADE_TO = 1.62
 const SEG_X = 64
 
-const VERT = /* glsl */ `
-uniform float uAlong;
-uniform float uSpan;
-varying vec2 vUv;
-varying float vEdge;
-void main() {
-  vUv = uv;
-  vEdge = abs(uAlong + (uv.x - 0.5) * uSpan);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`
-
-const FRAG = /* glsl */ `
-precision highp float;
-uniform sampler2D uTex;
-uniform float uAspect;
-uniform float uRadius;
-uniform float uHover;
-uniform float uReady;
-uniform vec2 uFade;
-uniform float uCell;
-uniform vec3 uDot;
-varying vec2 vUv;
-varying float vEdge;
-float roundedBox(vec2 p, vec2 b, float r) {
-  vec2 q = abs(p) - b + r;
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
 }
-float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
-void main() {
-  vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
-  float d = roundedBox(p, vec2(uAspect, 1.0) * 0.5, uRadius);
-  float aa = fwidth(d);
-  float mask = 1.0 - smoothstep(-aa, aa, d);
-  vec4 tex = texture2D(uTex, vUv);
-  float cover = (1.0 - smoothstep(uFade.x, uFade.y, vEdge)) * uReady;
-  vec2 cell = floor(gl_FragCoord.xy / uCell);
-  vec2 f = fract(gl_FragCoord.xy / uCell) - 0.5;
-  float v = cover * 1.5 - hash(cell) * 0.45;
-  float side = v >= 1.0 ? 1.0 : (v > 0.0 ? mix(0.5, 1.0, v) : 0.0);
-  float inDot = side > 0.0 ? step(max(abs(f.x), abs(f.y)), side * 0.5) : 0.0;
-  vec3 col = v >= 1.0 ? tex.rgb : uDot;
-  gl_FragColor = vec4(col, mask * inDot);
-}`
 
 function screenGeometry() {
   const g = new THREE.BufferGeometry()
@@ -102,106 +63,183 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   return currY
 }
 
-function createCardTexture(item, maxAniso) {
+const WORK_IMAGES = {
+  cafes: '/images/work-cafes.jpg',
+  'sports-academy': '/images/work-sports.jpg',
+  'fashion-d2c': '/images/work-fashion.jpg',
+  'real-estate': '/images/work-real-estate.jpg',
+}
+
+function drawCardCanvas(ctx, c, item, img) {
+  ctx.save()
+  ctx.clearRect(0, 0, c.width, c.height)
+
+  // Rounded card mask directly on canvas
+  ctx.beginPath()
+  ctx.roundRect(0, 0, c.width, c.height, 44)
+  ctx.clip()
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    const scale = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight)
+    const dw = img.naturalWidth * scale
+    const dh = img.naturalHeight * scale
+    const dx = (c.width - dw) / 2
+    const dy = (c.height - dh) / 2
+    ctx.drawImage(img, dx, dy, dw, dh)
+
+    const scrim = ctx.createLinearGradient(0, 0, 0, c.height)
+    scrim.addColorStop(0, 'rgba(0, 0, 0, 0.28)')
+    scrim.addColorStop(0.5, 'rgba(0, 0, 0, 0.12)')
+    scrim.addColorStop(1, 'rgba(0, 0, 0, 0.86)')
+    ctx.fillStyle = scrim
+    ctx.fillRect(0, 0, c.width, c.height)
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, c.width, c.height)
+    grad.addColorStop(0, '#0B0B0B')
+    grad.addColorStop(1, '#262626')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, c.width, c.height)
+  }
+
+  // Top minimal badge + orange indicator dot
+  ctx.fillStyle = 'rgba(249, 249, 249, 0.88)'
+  ctx.font = '600 26px "Plus Jakarta Sans", Helvetica, Arial, sans-serif'
+  ctx.fillText(item.tag.toUpperCase(), 76, 92)
+
+  ctx.fillStyle = '#E85002'
+  ctx.beginPath()
+  ctx.arc(c.width - 84, 82, 12, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Bottom minimal title + one-line promise
+  ctx.fillStyle = '#F9F9F9'
+  ctx.font = '600 68px "Plus Jakarta Sans", Helvetica, Arial, sans-serif'
+  ctx.fillText(item.title, 76, c.height - 152, c.width - 152)
+
+  ctx.fillStyle = 'rgba(217, 195, 171, 0.94)'
+  ctx.font = '400 32px "Plus Jakarta Sans", Helvetica, Arial, sans-serif'
+  wrapText(ctx, item.headline, 76, c.height - 92, c.width - 152, 44)
+
+  ctx.restore()
+}
+
+function createCardTexture(item, maxAniso, onReady) {
   const c = document.createElement('canvas')
   c.width = 1600
   c.height = 1000
   const ctx = c.getContext('2d')
 
-  if (item.theme === 'gradient') {
-    const grad = ctx.createLinearGradient(0, 0, c.width, c.height)
-    grad.addColorStop(0, '#000000')
-    grad.addColorStop(0.38, '#C10801')
-    grad.addColorStop(0.76, '#F16001')
-    grad.addColorStop(1, '#D9C3AB')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, c.width, c.height)
-  } else if (item.theme === 'light') {
-    ctx.fillStyle = '#FFFFFF'
-    ctx.fillRect(0, 0, c.width, c.height)
-    ctx.strokeStyle = 'rgba(0,0,0,0.12)'
-    ctx.lineWidth = 4
-    ctx.strokeRect(2, 2, c.width - 4, c.height - 4)
-  } else {
-    const grad = ctx.createLinearGradient(0, 0, c.width, c.height)
-    grad.addColorStop(0, '#080808')
-    grad.addColorStop(1, '#222222')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, c.width, c.height)
-  }
-
-  const fg = item.theme === 'light' ? '#000000' : '#F9F9F9'
-  const muted = item.theme === 'light' ? '#646464' : '#D9C3AB'
-  const accent = '#E85002'
-
-  // Top label + orange dot
-  ctx.fillStyle = muted
-  ctx.font = '600 28px "Plus Jakarta Sans", Helvetica, Arial, sans-serif'
-  ctx.fillText((item.kind === 'industry' ? item.slug : item.tag).toUpperCase(), 96, 120)
-
-  ctx.fillStyle = accent
-  ctx.beginPath()
-  ctx.arc(c.width - 104, 110, 14, 0, Math.PI * 2)
-  ctx.fill()
-
-  // Headline
-  ctx.fillStyle = fg
-  ctx.font = '600 72px "Plus Jakarta Sans", Helvetica, Arial, sans-serif'
-  const afterTitleY = wrapText(ctx, item.headline, 96, 280, c.width - 192, 86)
-
-  // Body
-  ctx.fillStyle = item.theme === 'light' ? '#333333' : 'rgba(249,249,249,0.85)'
-  ctx.font = '400 36px "Plus Jakarta Sans", Helvetica, Arial, sans-serif'
-  wrapText(ctx, item.body, 96, afterTitleY + 92, c.width - 192, 52)
-
-  // Bottom pills
-  const pills = item.tags || [item.title, 'Outcome-Led ROI']
-  let px = 96
-  const py = c.height - 130
-  ctx.font = '600 26px "Plus Jakarta Sans", Helvetica, Arial, sans-serif'
-  for (const label of pills) {
-    const tw = ctx.measureText(label).width + 52
-    ctx.strokeStyle = item.theme === 'light' ? 'rgba(0,0,0,0.22)' : 'rgba(249,249,249,0.35)'
-    ctx.lineWidth = 2.5
-    ctx.beginPath()
-    ctx.roundRect(px, py, tw, 56, 28)
-    ctx.stroke()
-
-    ctx.fillStyle = fg
-    ctx.fillText(label, px + 26, py + 37)
-    px += tw + 18
-  }
+  drawCardCanvas(ctx, c, item, null)
 
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = maxAniso
+
+  const src = WORK_IMAGES[item.id]
+  if (src) {
+    const img = new Image()
+    img.onload = () => {
+      drawCardCanvas(ctx, c, item, img)
+      tex.needsUpdate = true
+      onReady?.()
+    }
+    img.src = src
+  }
+
   return tex
 }
 
-const ORBIT_ITEMS = [
-  ...INDUSTRIES.map((ind, i) => ({
-    id: ind.id,
-    kind: 'industry',
-    title: ind.name,
-    tag: 'Industry Blueprint · 2026',
-    headline: ind.h1,
-    body: ind.fix,
-    slug: ind.slug,
-    raw: ind,
-    theme: i % 2 === 0 ? 'dark' : 'gradient',
-  })),
-  ...CASE_STUDIES.map((cs, i) => ({
-    id: cs.id,
-    kind: 'case',
-    title: cs.client,
-    tag: `${cs.industry} · ${cs.metric}`,
-    headline: cs.client,
-    body: cs.summary,
-    tags: cs.tags,
-    raw: cs,
-    theme: i === 1 ? 'light' : 'dark',
-  })),
-]
+const CARD_VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const CARD_FRAGMENT_SHADER = `
+  uniform sampler2D uMap;
+  uniform float uFade;
+  uniform float uAlong;
+  uniform vec3 uPixelColor;
+  varying vec2 vUv;
+
+  float bayer4(vec2 p) {
+    int x = int(mod(p.x, 4.0));
+    int y = int(mod(p.y, 4.0));
+    int idx = x + y * 4;
+    if (idx == 0)  return 0.0 / 16.0;
+    if (idx == 1)  return 8.0 / 16.0;
+    if (idx == 2)  return 2.0 / 16.0;
+    if (idx == 3)  return 10.0 / 16.0;
+    if (idx == 4)  return 12.0 / 16.0;
+    if (idx == 5)  return 4.0 / 16.0;
+    if (idx == 6)  return 14.0 / 16.0;
+    if (idx == 7)  return 6.0 / 16.0;
+    if (idx == 8)  return 3.0 / 16.0;
+    if (idx == 9)  return 11.0 / 16.0;
+    if (idx == 10) return 1.0 / 16.0;
+    if (idx == 11) return 9.0 / 16.0;
+    if (idx == 12) return 15.0 / 16.0;
+    if (idx == 13) return 7.0 / 16.0;
+    if (idx == 14) return 13.0 / 16.0;
+    return 5.0 / 16.0;
+  }
+
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+    if (tex.a < 0.02) discard;
+
+    if (uFade >= 0.995) {
+      gl_FragColor = tex;
+      return;
+    }
+
+    vec2 grid = floor(vUv * vec2(176.0, 110.0));
+    float dither = bayer4(grid);
+
+    // Dissolve from the outer leading/trailing edge inward into crisp pixels
+    float edgeDist = uAlong >= 0.0 ? (1.0 - vUv.x) : vUv.x;
+    float threshold = clamp(uFade * 1.45 - (1.0 - edgeDist) * 0.45, 0.0, 1.0);
+
+    if (threshold <= dither) {
+      discard;
+    }
+
+    // Pixelated orange/red fringe along the dissolving border
+    float fringe = step(threshold, dither + 0.22);
+    vec3 finalRgb = mix(tex.rgb, uPixelColor, fringe * 0.85);
+    gl_FragColor = vec4(finalRgb, tex.a);
+  }
+`
+
+function createCardMaterial(tex) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: tex },
+      uFade: { value: 1.0 },
+      uAlong: { value: 0.0 },
+      uPixelColor: { value: new THREE.Color('#E85002') },
+    },
+    vertexShader: CARD_VERTEX_SHADER,
+    fragmentShader: CARD_FRAGMENT_SHADER,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  })
+}
+
+const ORBIT_ITEMS = INDUSTRIES.map((ind, i) => ({
+  id: ind.id,
+  kind: 'industry',
+  title: ind.name,
+  tag: 'Industry Blueprint · 2026',
+  headline: ind.h1,
+  body: ind.fix,
+  slug: ind.slug,
+  raw: ind,
+  theme: i % 2 === 0 ? 'dark' : 'gradient',
+}))
 
 const ArrowSvg = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -221,6 +259,7 @@ export function WorkOrbit({ onSelectIndustry }) {
   const isEmptyRef = useRef(true)
 
   const total = ORBIT_ITEMS.length
+  const itemsSignature = ORBIT_ITEMS.map((o) => `${o.id}:${o.title}:${o.headline}`).join('|')
   const activeItem = ORBIT_ITEMS[activeIndex]
 
   const scrollToIndex = (idx) => {
@@ -264,7 +303,7 @@ export function WorkOrbit({ onSelectIndustry }) {
       return
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2))
     renderer.outputColorSpace = THREE.SRGBColorSpace
 
     const scene = new THREE.Scene()
@@ -298,32 +337,12 @@ export function WorkOrbit({ onSelectIndustry }) {
 
     const geometry = screenGeometry()
     const maxAniso = renderer.capabilities.getMaxAnisotropy()
-    const dotColor = new THREE.Color('#E85002')
 
     const meshes = ORBIT_ITEMS.map((item, i) => {
-      const tex = createCardTexture(item, maxAniso)
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: VERT,
-        fragmentShader: FRAG,
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        extensions: { derivatives: true },
-        uniforms: {
-          uTex: { value: tex },
-          uAspect: { value: CARD_W / CARD_H },
-          uRadius: { value: 0.045 },
-          uHover: { value: 0 },
-          uReady: { value: 1 },
-          uFade: { value: new THREE.Vector2(FADE_FROM, FADE_TO) },
-          uAlong: { value: 0 },
-          uSpan: { value: CARD_W / RADIUS },
-          uCell: { value: 4 * renderer.getPixelRatio() },
-          uDot: { value: dotColor },
-        },
-      })
+      const tex = createCardTexture(item, maxAniso, () => wake())
+      const mat = createCardMaterial(tex)
       const mesh = new THREE.Mesh(geometry, mat)
-      mesh.userData = { index: i, hover: 0, item }
+      mesh.userData = { index: i, hover: 0, item, along: 0 }
       scene.add(mesh)
       return mesh
     })
@@ -346,9 +365,7 @@ export function WorkOrbit({ onSelectIndustry }) {
       raycaster.setFromCamera(pointer, camera)
       const hits = raycaster.intersectObjects(meshes, false)
       for (const h of hits) {
-        const u = h.object.material.uniforms
-        const a = Math.abs(u.uAlong.value + (h.uv.x - 0.5) * u.uSpan.value)
-        if (a < FADE_FROM) return h.object
+        if (Math.abs(h.object.userData.along) < FADE_FROM) return h.object
       }
       return null
     }
@@ -374,23 +391,31 @@ export function WorkOrbit({ onSelectIndustry }) {
       lean += (want - lean) * (Math.abs(want) > Math.abs(lean) ? 0.12 : 0.045)
       if (Math.abs(lean) < 0.0005 && want === 0) lean = 0
 
+      const isPortrait = camera.aspect < 1
       meshes.forEach((m, i) => {
         const along = i * STEP - rot
+        m.userData.along = along
+
+        const pop = Math.exp(-(along * along) / 0.22)
+        const activeRadius = RADIUS + pop * (isPortrait ? 1.85 : 1.15)
+
         m.position
-          .set(RADIUS * Math.sin(along), 0, RADIUS * Math.cos(along))
+          .set(activeRadius * Math.sin(along), 0, activeRadius * Math.cos(along))
           .applyQuaternion(bottle.quaternion)
 
         qUpright.setFromAxisAngle(yAxis, along)
         qTipped.copy(lean < 0 ? qBack : qForward).multiply(qUpright)
         m.quaternion.copy(qUpright).slerp(qTipped, Math.abs(lean))
 
+        const fade = 1 - smoothstep(0.92, FADE_TO, Math.abs(along))
+        m.material.uniforms.uFade.value = fade
         m.material.uniforms.uAlong.value = along
-        m.renderOrder = Math.round(Math.cos(along) * 100)
+        m.visible = fade > 0.01
+        m.renderOrder = Math.round(Math.cos(along) * 100 + pop * 50)
 
         const isHover = m === hovered
         m.userData.hover += ((isHover ? 1 : 0) - m.userData.hover) * 0.15
-        m.material.uniforms.uHover.value = m.userData.hover
-        const s = 1 + m.userData.hover * 0.035
+        const s = 1 + pop * (isPortrait ? 0.18 : 0.12) + m.userData.hover * 0.04
         m.scale.set(s, s, s)
       })
 
@@ -480,27 +505,28 @@ export function WorkOrbit({ onSelectIndustry }) {
       canvas.removeEventListener('click', onClick)
       geometry.dispose()
       meshes.forEach((m) => {
-        m.material.uniforms.uTex.value?.dispose()
+        m.material.uniforms?.uMap?.value?.dispose()
         m.material.dispose()
       })
       renderer.dispose()
     }
-  }, [total])
+  }, [total, itemsSignature])
 
   return (
+    <>
     <section
       ref={sectionRef}
       className="work-orbit is-orbit"
       id="work"
       data-surface="light"
       aria-labelledby="work-title"
-      style={{ height: '540svh' }}
+      style={{ height: '380svh' }}
     >
       <div ref={stageRef} className="work-orbit__stage" tabIndex={-1}>
         <div className="grain" aria-hidden="true" />
 
         <div className="shell work-orbit__top">
-          <span className="eyebrow">Industries &amp; Results</span>
+          <span className="eyebrow">Strategy Meets Execution</span>
           <span
             className="counter work-orbit__counter"
             style={{
@@ -512,13 +538,25 @@ export function WorkOrbit({ onSelectIndustry }) {
           </span>
         </div>
 
-        <h2 className="work-orbit__title t-mega lines is-in" id="work-title">
-          <span>
+        <h2
+          className="work-orbit__title t-mega lines is-in"
+          id="work-title"
+          style={{
+            fontSize: 'clamp(1.45rem, 6.4vw, 6.25rem)',
+            maxWidth: '92vw',
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+          }}
+        >
+          <span style={{ whiteSpace: 'nowrap' }}>
             <FlipText duration={1.05}>Built for growth.</FlipText>
           </span>
-          <span>
+          <span style={{ whiteSpace: 'nowrap' }}>
             <span className="soft">
-              <span className="gradient-text">Proven results.</span>
+              <span className="gradient-text">Proven by performance.</span>
             </span>
           </span>
         </h2>
@@ -574,15 +612,11 @@ export function WorkOrbit({ onSelectIndustry }) {
               onClick={() => handleAction(activeItem)}
             >
               <span className="btn__copy">
-                <span className="btn__label">
-                  {activeItem.kind === 'industry' ? 'View industry fix' : 'Get similar results'}
-                </span>
+                <span className="btn__label">View industry fix</span>
               </span>
               <span className="btn__reveal" aria-hidden="true">
                 <span className="btn__copy">
-                  <span className="btn__label">
-                    {activeItem.kind === 'industry' ? 'View industry fix' : 'Get similar results'}
-                  </span>
+                  <span className="btn__label">View industry fix</span>
                 </span>
               </span>
               <span className="btn__arrow" aria-hidden="true">
@@ -593,5 +627,83 @@ export function WorkOrbit({ onSelectIndustry }) {
         </div>
       </div>
     </section>
+
+    <div
+      data-surface="light"
+      style={{
+        background: '#F9F9F9',
+        padding: '0 0 clamp(2.5rem, 5vw, 4rem)',
+        position: 'relative',
+        zIndex: 2,
+      }}
+    >
+      <div className="shell" style={{ display: 'flex', justifyContent: 'center' }}>
+        <div
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid rgba(17, 17, 17, 0.12)',
+            borderRadius: '1.25rem',
+            padding: '1rem 1.35rem',
+            maxWidth: 'min(100%, 68rem)',
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.65rem',
+          }}
+        >
+          <span
+            style={{
+              color: '#E85002',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              fontSize: '0.74rem',
+              letterSpacing: '0.08em',
+              lineHeight: 1.2,
+              textAlign: 'center',
+            }}
+          >
+            Additional Industry Experience
+          </span>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '0.4rem 0.55rem',
+            }}
+          >
+            {[
+              'Manufacturing',
+              'Chemical Trading',
+              'Logistics',
+              'Education',
+              'Healthcare',
+              'Beauty & Makeup',
+              'Kids & Lifestyle',
+              'Professional Services',
+            ].map((ind) => (
+              <span
+                key={ind}
+                style={{
+                  fontSize: '0.82rem',
+                  fontWeight: 500,
+                  color: '#111111',
+                  background: 'rgba(17, 17, 17, 0.04)',
+                  border: '1px solid rgba(17, 17, 17, 0.1)',
+                  borderRadius: '9999px',
+                  padding: '0.3rem 0.75rem',
+                  whiteSpace: 'nowrap',
+                  lineHeight: 1.35,
+                }}
+              >
+                {ind}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+    </>
   )
 }

@@ -56,52 +56,99 @@
   background: linear-gradient(180deg, #000000 0%, #F9F9F9 100%);
 }
 
-/* Native <dialog> scroll containment, hidden scrollbar, & smooth card-reveal transitions */
-dialog.detail-dialog {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  height: fit-content;
-  max-height: 90svh;
-  overflow-y: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  opacity: 0;
-  filter: blur(12px);
-  clip-path: inset(6% 3% 6% 3% round 1.5rem);
-  transform: perspective(1200px) rotateX(7deg) scale(0.92) translateY(22px);
-  transition:
-    opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.52s cubic-bezier(0.16, 1, 0.3, 1),
-    clip-path 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
-    overlay 0.55s allow-discrete,
-    display 0.55s allow-discrete;
+/* Native <dialog> bottom drawer: scroll containment, hidden scrollbar, & smooth slide-up transitions */
+@keyframes drawer-slide-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
-dialog.detail-dialog::-webkit-scrollbar {
+dialog.detail-dialog,
+dialog.detail-dialog:modal {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0 auto;
+  height: fit-content;
+  max-height: 86svh;
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, 100%, 0);
+  will-change: transform, opacity;
+  transition:
+    opacity 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    overlay 0.42s allow-discrete,
+    display 0.42s allow-discrete;
+}
+
+.detail-drawer-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.detail-drawer-scroll::-webkit-scrollbar {
   display: none;
 }
 
 dialog.detail-dialog[open] {
   opacity: 1;
-  filter: blur(0px);
-  clip-path: inset(0% 0% 0% 0% round 1.5rem);
-  transform: perspective(1200px) rotateX(0deg) scale(1) translateY(0);
+  transform: translate3d(0, 0, 0);
+  animation: drawer-slide-up 0.54s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @starting-style {
   dialog.detail-dialog[open] {
     opacity: 0;
-    filter: blur(12px);
-    clip-path: inset(6% 3% 6% 3% round 1.5rem);
-    transform: perspective(1200px) rotateX(7deg) scale(0.92) translateY(22px);
+    transform: translate3d(0, 100%, 0);
   }
 }
 
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
+}
+
+/* Quick Enquiry Popup Dialog */
+@keyframes enquiry-pop-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(0.94) translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1) translateY(0);
+  }
+}
+
+dialog.enquiry-dialog,
+dialog.enquiry-dialog:modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: 88svh;
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.94) translateY(18px);
+  will-change: transform, opacity;
+  transition:
+    opacity 0.28s ease,
+    transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+dialog.enquiry-dialog[open] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  animation: enquiry-pop-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 dialog::backdrop {
@@ -139,6 +186,18 @@ dialog[open]::backdrop {
   select,
   label {
     cursor: none !important;
+  }
+
+  @supports not selector(:popover-open) {
+    html:has(dialog[open]),
+    html:has(dialog[open]) dialog[open],
+    html:has(dialog[open]) dialog[open] * {
+      cursor: auto !important;
+    }
+
+    html:has(dialog[open]) dialog[open] :is(a, button, summary, [role="button"]) {
+      cursor: pointer !important;
+    }
   }
 }
 

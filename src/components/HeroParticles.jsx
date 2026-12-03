@@ -17,6 +17,7 @@ export function HeroParticles() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     let animationId
+    let isVisible = true
     let width = 0
     let height = 0
     let particles = []
@@ -26,12 +27,12 @@ export function HeroParticles() {
       const rect = canvas.parentElement?.getBoundingClientRect()
       width = rect ? rect.width : window.innerWidth
       height = rect ? rect.height : 640
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const isMobile = width < 768
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2)
       canvas.width = width * dpr
       canvas.height = height * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      const isMobile = width < 768
       const size = isMobile ? Math.min(width * 0.6, 240) : Math.min(width * 0.4, height * 0.72, 480)
       const off = document.createElement('canvas')
       off.width = Math.round(size)
@@ -107,6 +108,10 @@ export function HeroParticles() {
     window.addEventListener('pointerleave', onLeave)
 
     const tick = () => {
+      if (!isVisible) {
+        animationId = null
+        return
+      }
       ctx.clearRect(0, 0, width, height)
       const radius = 105
 
@@ -137,10 +142,22 @@ export function HeroParticles() {
       animationId = requestAnimationFrame(tick)
     }
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true
+        if (isVisible && !animationId) {
+          animationId = requestAnimationFrame(tick)
+        }
+      },
+      { threshold: 0.01, rootMargin: '80px' }
+    )
+    io.observe(canvas)
+
     tick()
 
     return () => {
-      cancelAnimationFrame(animationId)
+      io.disconnect()
+      if (animationId) cancelAnimationFrame(animationId)
       window.removeEventListener('resize', buildParticles)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerleave', onLeave)

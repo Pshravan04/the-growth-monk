@@ -31,7 +31,8 @@ export function FooterWordmarkParticles() {
       const fontSize = Math.max(26, Math.min(138, width * 0.088))
       height = Math.max(76, Math.round(fontSize * 1.45))
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const isMobile = width < 768
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2)
       canvas.width = width * dpr
       canvas.height = height * dpr
       canvas.style.height = `${height}px`

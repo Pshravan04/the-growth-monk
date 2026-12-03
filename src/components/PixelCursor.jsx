@@ -5,8 +5,63 @@ import React, { useEffect, useRef } from 'react'
  * pixel-dot aesthetic. Tracks pointermove 1:1 via translate3d with no lag.
  */
 export function PixelCursor() {
+  const layerRef = useRef(null)
   const cursorRef = useRef(null)
   const ringRef = useRef(null)
+
+  useEffect(() => {
+    const layer = layerRef.current
+    if (!layer) return
+
+    const supportsPopover = typeof layer.showPopover === 'function'
+
+    const promoteToTopLayer = () => {
+      if (!supportsPopover) return
+      try {
+        if (layer.matches(':popover-open')) {
+          layer.hidePopover()
+        }
+        layer.showPopover()
+      } catch {
+        // Ignore if element is disconnected or browser rejects popover state
+      }
+    }
+
+    promoteToTopLayer()
+
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (
+          mutation.type === 'attributes' &&
+          mutation.attributeName === 'open' &&
+          mutation.target instanceof HTMLDialogElement &&
+          mutation.target.hasAttribute('open')
+        ) {
+          promoteToTopLayer()
+          break
+        }
+      }
+    })
+
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['open'],
+      subtree: true,
+    })
+
+    return () => {
+      observer.disconnect()
+      if (supportsPopover) {
+        try {
+          if (layer.matches(':popover-open')) {
+            layer.hidePopover()
+          }
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -74,7 +129,24 @@ export function PixelCursor() {
   }, [])
 
   return (
-    <>
+    <div
+      ref={layerRef}
+      popover="manual"
+      aria-hidden="true"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100vw',
+        height: '100vh',
+        margin: 0,
+        padding: 0,
+        border: 0,
+        background: 'transparent',
+        pointerEvents: 'none',
+        overflow: 'visible',
+        zIndex: 2147483647,
+      }}
+    >
       {/* Instant 1:1 Pixel Core */}
       <div
         ref={cursorRef}
@@ -119,6 +191,6 @@ export function PixelCursor() {
         <span style={{ position: 'absolute', bottom: 0, left: 0, width: '4px', height: '4px', backgroundColor: '#E85002' }} />
         <span style={{ position: 'absolute', bottom: 0, right: 0, width: '4px', height: '4px', backgroundColor: '#E85002' }} />
       </div>
-    </>
+    </div>
   )
 }
