@@ -4,44 +4,44 @@ const BRAND_TEXT = 'THE GROWTH MONKS'
 
 /**
  * Editorial Split-Text Intro Loader:
- * 1) Animates "THE GROWTH MONKS" letter-by-letter on a #000000 stage
- * 2) Slices a glowing Branding Orange (#E85002) line across the middle
- * 3) Splits the top & bottom halves apart while revealing the website through a smooth blur-to-sharp transition
+ * 1) Letters of "THE GROWTH MONKS" flip in one-by-one with 3D rotateX + blur animation
+ * 2) Glowing Branding Orange (#E85002) cut line slices across the middle
+ * 3) Top & bottom halves split apart while the website clears from blur(20px) to blur(0px)
  */
 export function IntroLoader({ onComplete }) {
   const [phase, setPhase] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return 'done'
     }
-    return 'enter'
+    return 'typing'
   })
+  const [revealedCount, setRevealedCount] = useState(0)
   const [percent, setPercent] = useState(0)
 
+  // Stage 1: Reveal letters one-by-one with 3D blur-flip + 0 -> 100% counter
   useEffect(() => {
-    if (phase === 'done') {
-      onComplete?.()
-      return
-    }
+    if (phase !== 'typing') return
 
-    const start = performance.now()
-    const duration = 1150
-    let rafId
+    const total = BRAND_TEXT.length
+    const letterIntervalMs = 75
+    let count = 0
 
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / duration)
-      const eased = 1 - Math.pow(1 - t, 3)
-      setPercent(Math.round(eased * 100))
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick)
-      } else {
-        setPhase('cut')
+    const id = setInterval(() => {
+      count += 1
+      setRevealedCount(count)
+      setPercent(Math.round((count / total) * 100))
+
+      if (count >= total) {
+        clearInterval(id)
+        // Pause briefly so the full flipped wordmark is clearly read before cutting
+        setTimeout(() => setPhase('cut'), 380)
       }
-    }
+    }, letterIntervalMs)
 
-    rafId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafId)
-  }, [])
+    return () => clearInterval(id)
+  }, [phase])
 
+  // Stage 2 -> Stage 3: Laser cut -> Split halves apart
   useEffect(() => {
     if (phase === 'cut') {
       const t1 = setTimeout(() => setPhase('split'), 420)
@@ -71,26 +71,28 @@ export function IntroLoader({ onComplete }) {
         textTransform: 'uppercase',
         whiteSpace: 'nowrap',
         userSelect: 'none',
+        perspective: '900px',
         clipPath: half === 'top' ? 'inset(0 0 50% 0)' : 'inset(50% 0 0 0)',
-        color: '#F9F9F9',
       }}
     >
       {BRAND_TEXT.split('').map((ch, idx) => {
-        const isOrange = idx >= 4 && idx <= 9 // "GROWTH" highlighted in Branding Orange
+        const isOrange = idx >= 4 && idx <= 9 // "GROWTH"
+        const isVisible = idx < revealedCount
         return (
           <span
             key={idx}
             style={{
               display: 'inline-block',
               color: isOrange ? '#E85002' : '#F9F9F9',
-              opacity: percent > (idx / BRAND_TEXT.length) * 85 ? 1 : 0,
-              filter: percent > (idx / BRAND_TEXT.length) * 85 ? 'blur(0px)' : 'blur(8px)',
-              transform:
-                percent > (idx / BRAND_TEXT.length) * 85
-                  ? 'translateY(0)'
-                  : 'translateY(14px)',
+              transformOrigin: '50% 60%',
+              backfaceVisibility: 'hidden',
+              opacity: isVisible ? 1 : 0,
+              filter: isVisible ? 'blur(0px)' : 'blur(10px)',
+              transform: isVisible
+                ? 'rotateX(0deg) translateY(0)'
+                : 'rotateX(-90deg) translateY(0.3em)',
               transition:
-                'opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), filter 0.38s ease, transform 0.42s cubic-bezier(0.16, 1, 0.3, 1)',
+                'opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), filter 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.52s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
             {ch === ' ' ? '\u00A0' : ch}
@@ -110,7 +112,6 @@ export function IntroLoader({ onComplete }) {
         zIndex: 9999,
         pointerEvents: isSplit ? 'none' : 'auto',
         overflow: 'hidden',
-        // Blur veil over the website that clears smoothly as the halves split apart
         backdropFilter: isSplit ? 'blur(0px)' : 'blur(20px)',
         WebkitBackdropFilter: isSplit ? 'blur(0px)' : 'blur(20px)',
         transition: 'backdrop-filter 0.9s cubic-bezier(0.16, 1, 0.3, 1)',
