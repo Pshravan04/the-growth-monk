@@ -12,7 +12,7 @@ export default defineConfig({
   },
   server: {
     watch: {
-      ignored: ['**/*.pdf', 'public/images/clients/**'],
+      ignored: ['**/*.pdf', 'public/images/**'],
     },
   },
 })

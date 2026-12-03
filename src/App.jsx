@@ -8,6 +8,7 @@ import { IntroLoader } from '@/components/IntroLoader'
 import { ClientLogoCarousel } from '@/components/ClientLogoCarousel'
 import { PixelCursor } from '@/components/PixelCursor'
 import { FooterWordmarkParticles } from '@/components/FooterWordmarkParticles'
+import { WaveGridBackground } from '@/components/ui/wave-grid-background'
 import { BlurFade } from '@/components/ui/blur-fade'
 import { BorderBeam } from '@/components/ui/border-beam'
 import { FlipText } from '@/components/ui/flip-text'
@@ -54,19 +55,20 @@ function useDialogLightDismiss(dialogRef, onClose) {
   }, [dialogRef, onClose])
 }
 
-function GrowthMonksLogo({ className = '' }) {
+function GrowthMonksLogo({ className = '', variant = 'dark' }) {
   return (
-    <svg viewBox="0 0 38 38" width="38" height="38" fill="none" className={className} aria-hidden="true">
-      <rect width="38" height="38" rx="10" fill="#000000" />
-      <path
-        d="M10.5 24.5L17 15.2L21.5 19.8L27.5 12"
-        stroke="#E85002"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="27.5" cy="12" r="2.6" fill="#F9F9F9" />
-    </svg>
+    <img
+      src={variant === 'white' ? '/images/tgm-logo-white.png' : '/images/tgm-logo.png'}
+      alt="The Growth Monks"
+      className={className}
+      style={{
+        height: '28px',
+        width: 'auto',
+        maxWidth: '150px',
+        objectFit: 'contain',
+        display: 'block',
+      }}
+    />
   )
 }
 
@@ -201,9 +203,13 @@ export default function App() {
 
       {/* ── Header (Exact miscstudio.nl layout) ── */}
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="The Growth Monks, back to top">
-          <GrowthMonksLogo />
-          <span className="brand__word">THE GROWTH MONKS</span>
+        <a
+          className="brand"
+          href="#top"
+          aria-label="The Growth Monks, back to top"
+          style={{ padding: '0.4rem 1rem' }}
+        >
+          <GrowthMonksLogo variant="white" />
         </a>
         <nav className="header-actions" aria-label="Quick links">
           <a className="header-control header-control--cta" aria-label="Free Audit" href="#contact">
@@ -289,8 +295,26 @@ export default function App() {
       </dialog>
 
       <main id="main" tabIndex={-1}>
-        {/* ── 1. Hero (miscstudio.nl Light Surface + Interactive Particles + Wordmark) ── */}
+        {/* ── 1. Hero (miscstudio.nl Light Surface + WaveGridBackground + Interactive Growth Arrow + Wordmark) ── */}
         <section className="hero" id="top" data-surface="light">
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 0,
+              opacity: 0.28,
+              pointerEvents: 'none',
+            }}
+          >
+            <WaveGridBackground
+              colorBase="#F9F9F9"
+              colorHigh="#E85002"
+              waveAmplitude={0.45}
+              waveSpeed={6}
+              vignette={false}
+            />
+          </div>
           <HeroParticles />
           <div className="grain" aria-hidden="true" />
 
@@ -392,10 +416,8 @@ export default function App() {
             <div className="bento">
               <article className="card bento__lead relative overflow-hidden" data-reveal>
                 <BorderBeam colorFrom="#E85002" colorTo="#F16001" size={140} duration={8} />
-                <div className="avatars" role="img" aria-label="The Growth Monks">
-                  <span className="avatar avatar--logo">
-                    <GrowthMonksLogo />
-                  </span>
+                <div style={{ width: 'fit-content', borderRadius: '9999px', background: '#FFFFFF', padding: '0.5rem 1.1rem' }}>
+                  <GrowthMonksLogo />
                 </div>
                 <div style={{ display: 'grid', gap: 'var(--space-sm)' }}>
                   <h3 className="t-narrative balance">
@@ -727,10 +749,8 @@ export default function App() {
                 social pages — and show you the plan, price and timeline.
               </p>
 
-              <div className="avatars" role="img" aria-label="The Growth Monks Virar East">
-                <span className="avatar" style={{ background: '#000000', padding: '0.45rem' }}>
-                  <GrowthMonksLogo />
-                </span>
+              <div style={{ width: 'fit-content', borderRadius: '9999px', background: '#FFFFFF', padding: '0.5rem 1.1rem', border: '1px solid rgba(0,0,0,0.1)' }}>
+                <GrowthMonksLogo />
               </div>
 
               <ul className="contact__facts">

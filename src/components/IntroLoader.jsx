@@ -1,22 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
+
+const BRAND_TEXT = 'THE GROWTH MONKS'
 
 /**
- * High-impact editorial intro loader inspired by miscstudio.nl:
- * 1) Converging Branding Orange (#E85002) particle burst + 00 -> 100% counter
- * 2) Kinetic "THE GROWTH MONKS" lockup reveal
- * 3) 4-way architectural shutter split revealing the website
+ * Editorial Split-Text Intro Loader:
+ * 1) Animates "THE GROWTH MONKS" letter-by-letter on a #000000 stage
+ * 2) Slices a glowing Branding Orange (#E85002) line across the middle
+ * 3) Splits the top & bottom halves apart while revealing the website through a smooth blur-to-sharp transition
  */
 export function IntroLoader({ onComplete }) {
   const [phase, setPhase] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return 'done'
     }
-    return 'loading'
+    return 'enter'
   })
   const [percent, setPercent] = useState(0)
-  const canvasRef = useRef(null)
 
-  // Smooth 0 -> 100% counter + phase choreography
   useEffect(() => {
     if (phase === 'done') {
       onComplete?.()
@@ -24,102 +24,81 @@ export function IntroLoader({ onComplete }) {
     }
 
     const start = performance.now()
-    const countDuration = 1250
+    const duration = 1150
     let rafId
 
     const tick = (now) => {
-      const elapsed = now - start
-      const t = Math.min(1, elapsed / countDuration)
-      // Ease out cubic
+      const t = Math.min(1, (now - start) / duration)
       const eased = 1 - Math.pow(1 - t, 3)
       setPercent(Math.round(eased * 100))
-
       if (t < 1) {
         rafId = requestAnimationFrame(tick)
       } else {
-        setPhase('lockup')
+        setPhase('cut')
       }
     }
 
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, []) // run once on mount
+  }, [])
 
   useEffect(() => {
-    if (phase === 'lockup') {
-      const t1 = setTimeout(() => setPhase('shutters'), 650)
+    if (phase === 'cut') {
+      const t1 = setTimeout(() => setPhase('split'), 420)
       return () => clearTimeout(t1)
     }
-    if (phase === 'shutters') {
+    if (phase === 'split') {
       const t2 = setTimeout(() => {
         setPhase('done')
         onComplete?.()
-      }, 850)
+      }, 950)
       return () => clearTimeout(t2)
     }
   }, [phase, onComplete])
 
-  // Particle burst converging into center emblem
-  useEffect(() => {
-    if (phase === 'done') return
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    let animId
-    let w = (canvas.width = window.innerWidth)
-    let h = (canvas.height = window.innerHeight)
-
-    const onResize = () => {
-      w = canvas.width = window.innerWidth
-      h = canvas.height = window.innerHeight
-    }
-    window.addEventListener('resize', onResize)
-
-    const COUNT = 140
-    const particles = Array.from({ length: COUNT }, (_, i) => {
-      const angle = (i / COUNT) * Math.PI * 2 + (i % 5) * 0.2
-      const dist = Math.max(w, h) * (0.28 + (i % 7) * 0.08)
-      return {
-        x: w / 2 + Math.cos(angle) * dist,
-        y: h / 2 + Math.sin(angle) * dist,
-        tx: w / 2 + Math.cos(angle) * (24 + (i % 4) * 14),
-        ty: h / 2 + Math.sin(angle) * (24 + (i % 4) * 14),
-        size: i % 4 === 0 ? 3.2 : 2,
-        alpha: 0.4 + (i % 5) * 0.14,
-        speed: 0.055 + (i % 6) * 0.012,
-      }
-    })
-
-    const render = () => {
-      ctx.clearRect(0, 0, w, h)
-      for (const p of particles) {
-        if (phase === 'shutters') {
-          // Burst outward when shutters open
-          p.x += (p.x - w / 2) * 0.12
-          p.y += (p.y - h / 2) * 0.12
-          p.alpha *= 0.9
-        } else {
-          p.x += (p.tx - p.x) * p.speed
-          p.y += (p.ty - p.y) * p.speed
-        }
-        ctx.fillStyle = `rgba(232, 80, 2, ${p.alpha})`
-        ctx.fillRect(p.x, p.y, p.size, p.size)
-      }
-      animId = requestAnimationFrame(render)
-    }
-
-    render()
-    return () => {
-      cancelAnimationFrame(animId)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [phase])
-
   if (phase === 'done') return null
 
-  const opening = phase === 'shutters'
+  const isCut = phase === 'cut' || phase === 'split'
+  const isSplit = phase === 'split'
+
+  const renderWordmark = (half) => (
+    <div
+      style={{
+        fontSize: 'clamp(1.75rem, 6.2vw, 5.2rem)',
+        fontWeight: 700,
+        letterSpacing: '-0.04em',
+        lineHeight: 1,
+        textTransform: 'uppercase',
+        whiteSpace: 'nowrap',
+        userSelect: 'none',
+        clipPath: half === 'top' ? 'inset(0 0 50% 0)' : 'inset(50% 0 0 0)',
+        color: '#F9F9F9',
+      }}
+    >
+      {BRAND_TEXT.split('').map((ch, idx) => {
+        const isOrange = idx >= 4 && idx <= 9 // "GROWTH" highlighted in Branding Orange
+        return (
+          <span
+            key={idx}
+            style={{
+              display: 'inline-block',
+              color: isOrange ? '#E85002' : '#F9F9F9',
+              opacity: percent > (idx / BRAND_TEXT.length) * 85 ? 1 : 0,
+              filter: percent > (idx / BRAND_TEXT.length) * 85 ? 'blur(0px)' : 'blur(8px)',
+              transform:
+                percent > (idx / BRAND_TEXT.length) * 85
+                  ? 'translateY(0)'
+                  : 'translateY(14px)',
+              transition:
+                'opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), filter 0.38s ease, transform 0.42s cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+          >
+            {ch === ' ' ? '\u00A0' : ch}
+          </span>
+        )
+      })}
+    </div>
+  )
 
   return (
     <div
@@ -129,13 +108,16 @@ export function IntroLoader({ onComplete }) {
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        pointerEvents: opening ? 'none' : 'auto',
+        pointerEvents: isSplit ? 'none' : 'auto',
         overflow: 'hidden',
+        // Blur veil over the website that clears smoothly as the halves split apart
+        backdropFilter: isSplit ? 'blur(0px)' : 'blur(20px)',
+        WebkitBackdropFilter: isSplit ? 'blur(0px)' : 'blur(20px)',
+        transition: 'backdrop-filter 0.9s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
     >
-      {/* 4-Way Architectural Shutters */}
-      <span
-        aria-hidden="true"
+      {/* Top Half Shutter + Top Half of Wordmark */}
+      <div
         style={{
           position: 'absolute',
           top: 0,
@@ -143,197 +125,104 @@ export function IntroLoader({ onComplete }) {
           right: 0,
           height: '50%',
           backgroundColor: '#000000',
-          borderBottom: '1px solid rgba(232, 80, 2, 0.35)',
-          transform: opening ? 'translateY(-102%)' : 'translateY(0)',
-          transition: 'transform 0.8s cubic-bezier(0.77, 0, 0.175, 1)',
+          borderBottom: isCut ? '1.5px solid #E85002' : '1.5px solid transparent',
+          boxShadow: isCut ? '0 0 24px rgba(232, 80, 2, 0.65)' : 'none',
+          transform: isSplit ? 'translateY(-104%)' : 'translateY(0)',
+          transition:
+            'transform 0.9s cubic-bezier(0.77, 0, 0.175, 1), border-color 0.25s ease, box-shadow 0.25s ease',
+          overflow: 'hidden',
         }}
-      />
-      <span
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: '50%',
-          backgroundColor: '#000000',
-          borderTop: '1px solid rgba(232, 80, 2, 0.35)',
-          transform: opening ? 'translateY(102%)' : 'translateY(0)',
-          transition: 'transform 0.8s cubic-bezier(0.77, 0, 0.175, 1)',
-        }}
-      />
-      <span
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          left: 0,
-          width: '50%',
-          backgroundColor: '#000000',
-          transform: opening ? 'translateX(-102%)' : 'translateX(0)',
-          transition: 'transform 0.8s cubic-bezier(0.77, 0, 0.175, 1) 0.05s',
-        }}
-      />
-      <span
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: '50%',
-          backgroundColor: '#000000',
-          transform: opening ? 'translateX(102%)' : 'translateX(0)',
-          transition: 'transform 0.8s cubic-bezier(0.77, 0, 0.175, 1) 0.05s',
-        }}
-      />
+      >
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: '50%',
+            transform: 'translate(-50%, 50%)',
+          }}
+        >
+          {renderWordmark('top')}
+        </div>
+      </div>
 
-      {/* Converging Particle Canvas */}
-      <canvas
-        ref={canvasRef}
+      {/* Bottom Half Shutter + Bottom Half of Wordmark */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: '50%',
+          backgroundColor: '#000000',
+          borderTop: isCut ? '1.5px solid #E85002' : '1.5px solid transparent',
+          boxShadow: isCut ? '0 0 24px rgba(232, 80, 2, 0.65)' : 'none',
+          transform: isSplit ? 'translateY(104%)' : 'translateY(0)',
+          transition:
+            'transform 0.9s cubic-bezier(0.77, 0, 0.175, 1), border-color 0.25s ease, box-shadow 0.25s ease',
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+          }}
+        >
+          {renderWordmark('bottom')}
+        </div>
+
+        {/* Sub-label & live percentage below the wordmark */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 'clamp(3.2rem, 7vw, 5.5rem)',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            fontSize: '0.72rem',
+            fontFamily: 'monospace',
+            letterSpacing: '0.16em',
+            textTransform: 'uppercase',
+            color: '#A7A7A7',
+            opacity: isSplit ? 0 : 1,
+            transition: 'opacity 0.25s ease',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <span>VIRAR &middot; MUMBAI &middot; INDIA</span>
+          <span style={{ color: '#E85002', fontWeight: 700 }}>
+            {String(percent).padStart(2, '0')}%
+          </span>
+        </div>
+      </div>
+
+      {/* Center Laser Cut Line */}
+      <div
         aria-hidden="true"
         style={{
           position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
+          top: '50%',
+          left: '50%',
+          height: '2px',
+          width: isCut ? '100%' : '0%',
+          transform: 'translate(-50%, -50%)',
+          background:
+            'linear-gradient(90deg, transparent 0%, #E85002 20%, #F9F9F9 50%, #E85002 80%, transparent 100%)',
+          opacity: isSplit ? 0 : 1,
+          transition: 'width 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease',
           pointerEvents: 'none',
         }}
       />
 
-      {/* Center Emblem + Kinetic Wordmark */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem',
-          opacity: opening ? 0 : 1,
-          transform: opening ? 'scale(0.94)' : 'scale(1)',
-          transition: 'opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-      >
-        {/* Glowing Gradient Tile */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '1.1rem',
-          }}
-        >
-          <div
-            style={{
-              width: '62px',
-              height: '62px',
-              borderRadius: '16px',
-              background: 'linear-gradient(135deg, #000000 0%, #C10801 38%, #F16001 78%, #D9C3AB 100%)',
-              display: 'grid',
-              placeItems: 'center',
-              boxShadow: '0 0 40px rgba(232, 80, 2, 0.45)',
-              transform: percent > 15 ? 'scale(1) rotate(0deg)' : 'scale(0.6) rotate(-18deg)',
-              transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          >
-            <svg viewBox="0 0 38 38" width="36" height="36" fill="none" aria-hidden="true">
-              <path
-                d="M10.5 24.5L17 15.2L21.5 19.8L27.5 12"
-                stroke="#F9F9F9"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="27.5" cy="12" r="2.8" fill="#F9F9F9" />
-            </svg>
-          </div>
-
-          {/* Sliding Wordmark Reveal */}
-          <div style={{ overflow: 'hidden' }}>
-            <div
-              style={{
-                fontSize: 'clamp(1.25rem, 2.8vw, 2rem)',
-                fontWeight: 700,
-                letterSpacing: '-0.03em',
-                color: '#F9F9F9',
-                lineHeight: 1,
-                transform: phase === 'lockup' || percent > 70 ? 'translateX(0)' : 'translateX(-105%)',
-                opacity: phase === 'lockup' || percent > 70 ? 1 : 0,
-                transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease',
-              }}
-            >
-              THE GROWTH MONKS
-            </div>
-            <div
-              style={{
-                marginTop: '0.35rem',
-                fontSize: '0.7rem',
-                letterSpacing: '0.2em',
-                textTransform: 'uppercase',
-                color: '#D9C3AB',
-                transform: phase === 'lockup' || percent > 82 ? 'translateY(0)' : 'translateY(100%)',
-                opacity: phase === 'lockup' || percent > 82 ? 1 : 0,
-                transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease',
-              }}
-            >
-              Virar &middot; Mumbai &middot; India
-            </div>
-          </div>
-        </div>
-
-        {/* Precision Counter & Progress Bar */}
-        <div
-          style={{
-            marginTop: '2.25rem',
-            width: 'min(260px, 70vw)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.5rem',
-          }}
-        >
-          <div
-            style={{
-              height: '2px',
-              width: '100%',
-              backgroundColor: 'rgba(255,255,255,0.12)',
-              borderRadius: '9999px',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                height: '100%',
-                width: `${percent}%`,
-                background: 'linear-gradient(90deg, #C10801 0%, #E85002 60%, #D9C3AB 100%)',
-                transition: 'width 60ms linear',
-              }}
-            />
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: '0.7rem',
-              fontFamily: 'monospace',
-              color: '#A7A7A7',
-            }}
-          >
-            <span>OUTCOME-LED GROWTH</span>
-            <span style={{ color: '#E85002', fontWeight: 700 }}>
-              {String(percent).padStart(2, '0')}%
-            </span>
-          </div>
-        </div>
-      </div>
-
       {/* Skip Intro Button */}
-      {!opening && (
+      {!isSplit && (
         <button
           type="button"
-          onClick={() => setPhase('shutters')}
+          onClick={() => setPhase('split')}
           style={{
             position: 'absolute',
             right: '1.5rem',

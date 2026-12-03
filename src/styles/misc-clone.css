@@ -2573,3 +2573,15 @@ html[data-intro] .hero [data-enter] { animation-delay: calc(var(--intro-delay) +
   letter-spacing: 0.12em;
   color: #646464;
 }
+
+/* Header brand logo: allow wide horizontal logo instead of 38x38 circle crop */
+.brand {
+  padding: 0.35rem 1.15rem !important;
+}
+
+.brand img {
+  width: auto !important;
+  height: 26px !important;
+  border-radius: 0 !important;
+  object-fit: contain !important;
+}
