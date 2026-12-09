@@ -1,87 +1,74 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-const CLIENT_LOGOS = [
+const NATIONAL_CLIENTS = [
   { name: 'Atul', file: 'ATUL.png' },
   { name: 'IG Chem', file: 'IG-CHEM.png' },
   { name: 'DPCL', file: 'DPCL.png' },
-  { name: 'Cloos', file: 'CLOOS.png' },
   { name: 'Dynalog', file: 'DYNALOG.png' },
   { name: 'NIFD Panvel', file: 'NIFD-Panvel-Square-Logo.png' },
   { name: 'Gamethon', file: 'GAMETHON.png' },
   { name: 'Godavari', file: 'GODAVARI.png' },
-  { name: 'Fibrotops', file: 'FIBROTOPS.png' },
   { name: 'Akar Abhinav', file: 'AKAR-ABHINAV.png' },
   { name: 'Khyristor Legal', file: 'KHYRISTOR-LEGAL.png' },
-  { name: 'Redmatic', file: 'REDMATIC.png' },
   { name: 'Mantra', file: 'MANTRA.png' },
   { name: 'Khatri', file: 'KHATRI.png' },
   { name: 'Vibhuti', file: 'VIBHUTI.png' },
   { name: 'Himanshu Pal', file: 'HIMANSHU-PAL.png' },
   { name: 'SME', file: 'SME.png' },
+]
+
+const INTERNATIONAL_CLIENTS = [
+  { name: 'Cloos', file: 'CLOOS.png' },
+  { name: 'Fibrotops', file: 'FIBROTOPS.png' },
+  { name: 'Redmatic', file: 'REDMATIC.png' },
   { name: 'BB', file: 'BB.png' },
   { name: 'MK', file: 'MK.png' },
 ]
 
-export function ClientLogoCarousel() {
-  const wrapRef = useRef(null)
-  const [inView, setInView] = useState(false)
-
-  useEffect(() => {
-    const el = wrapRef.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) setInView(true)
-      },
-      { threshold: 0.12 }
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+function LogoMarqueeRow({ label, sublabel, clients, reverse = false, duration = '36s' }) {
+  // Ensure enough items for a seamless marquee loop even on wide viewports
+  const rowItems = clients.length < 10 ? [...clients, ...clients] : clients
 
   return (
-    <div
-      ref={wrapRef}
-      style={{
-        marginTop: '1.75rem',
-        paddingTop: '1.5rem',
-        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-        opacity: inView ? 1 : 0,
-        filter: inView ? 'blur(0px)' : 'blur(10px)',
-        transform: inView ? 'translateY(0)' : 'translateY(14px)',
-        transition: 'opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)',
-      }}
-    >
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '1rem',
-          marginBottom: '1rem',
+          gap: '0.75rem',
           flexWrap: 'wrap',
         }}
       >
         <span
           style={{
-            fontSize: '0.72rem',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            fontSize: '0.68rem',
             fontWeight: 600,
             textTransform: 'uppercase',
-            letterSpacing: '0.16em',
-            color: '#E85002',
+            letterSpacing: '0.14em',
+            color: '#F9F9F9',
           }}
         >
-          Trusted Client Partners
+          <span
+            aria-hidden="true"
+            style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '9999px',
+              background: '#E85002',
+            }}
+          />
+          {label}
         </span>
-        <span style={{ fontSize: '0.78rem', color: '#A7A7A7' }}>
-          Industrial &middot; Chemical &middot; Legal &middot; Education &middot; Retail
-        </span>
+        <span style={{ fontSize: '0.74rem', color: '#8A8A8A' }}>{sublabel}</span>
       </div>
 
-      {/* Smooth Blur-Edge Marquee Viewport */}
       <div
         className="marquee"
-        aria-label="Client logos"
+        aria-label={label}
         style={{
           position: 'relative',
           overflow: 'hidden',
@@ -100,13 +87,14 @@ export function ClientLogoCarousel() {
               display: 'flex',
               alignItems: 'center',
               gap: '1rem',
-              paddingBlock: '0.4rem',
-              animationDuration: '38s',
+              paddingBlock: '0.35rem',
+              animationDuration: duration,
+              animationDirection: reverse ? 'reverse' : 'normal',
             }}
           >
-            {CLIENT_LOGOS.map((client) => (
+            {rowItems.map((client, itemIdx) => (
               <li
-                key={`${trackIdx}-${client.file}`}
+                key={`${trackIdx}-${itemIdx}-${client.file}`}
                 style={{
                   flex: '0 0 auto',
                   display: 'flex',
@@ -132,7 +120,9 @@ export function ClientLogoCarousel() {
               >
                 <img
                   src={`/images/clients/${client.file}`}
-                  alt={trackIdx === 0 ? `${client.name} logo` : ''}
+                  alt={trackIdx === 0 && itemIdx < clients.length ? `${client.name} logo` : ''}
+                  width={104}
+                  height={46}
                   loading="lazy"
                   decoding="async"
                   style={{
@@ -147,6 +137,82 @@ export function ClientLogoCarousel() {
           </ul>
         ))}
       </div>
+    </div>
+  )
+}
+
+export function ClientLogoCarousel() {
+  const wrapRef = useRef(null)
+  const [inView, setInView] = useState(false)
+
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) setInView(true)
+      },
+      { threshold: 0.12 }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  return (
+    <div
+      ref={wrapRef}
+      style={{
+        marginTop: '1.75rem',
+        paddingTop: '1.5rem',
+        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+        display: 'grid',
+        gap: '1.5rem',
+        opacity: inView ? 1 : 0,
+        filter: inView ? 'blur(0px)' : 'blur(10px)',
+        transform: inView ? 'translateY(0)' : 'translateY(14px)',
+        transition:
+          'opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '1rem',
+          flexWrap: 'wrap',
+        }}
+      >
+        <span
+          style={{
+            fontSize: '0.72rem',
+            fontWeight: 600,
+            textTransform: 'uppercase',
+            letterSpacing: '0.16em',
+            color: '#E85002',
+          }}
+        >
+          Trusted Client Partners
+        </span>
+        <span style={{ fontSize: '0.78rem', color: '#A7A7A7' }}>
+          Industrial &middot; Chemical &middot; Legal &middot; Education &middot; Retail
+        </span>
+      </div>
+
+      <LogoMarqueeRow
+        label="National Clients · India"
+        sublabel="Mumbai · Delhi · Bengaluru · Pan-India"
+        clients={NATIONAL_CLIENTS}
+        duration="38s"
+      />
+
+      <LogoMarqueeRow
+        label="International Clients · Global"
+        sublabel="Canada · USA · Australia · Europe"
+        clients={INTERNATIONAL_CLIENTS}
+        reverse
+        duration="32s"
+      />
     </div>
   )
 }
