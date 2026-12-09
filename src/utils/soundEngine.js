@@ -1,6 +1,6 @@
 /**
  * Tactile Web Audio API sound effects engine for The Growth Monks.
- * Synthesizes subtle, low-latency studio micro-SFX for hover, click, scroll, and modal transitions
+ * Synthesizes crisp, audible studio micro-SFX for hover, click, and scroll
  * with zero external audio asset dependencies and full mute/unmute control.
  */
 
@@ -59,19 +59,26 @@ export function toggleSfx() {
   return enabled
 }
 
-function canPlay() {
-  if (!enabled || typeof window === 'undefined') return false
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
-  return true
+function withRunningContext(fn) {
+  if (!enabled || typeof window === 'undefined') return
+  const ctx = getContext()
+  if (!ctx) return
+  if (ctx.state === 'running') {
+    fn(ctx)
+  } else {
+    ctx.resume().then(() => {
+      if (enabled && ctx.state === 'running') fn(ctx)
+    }).catch(() => {})
+  }
 }
 
 /**
- * Crisp, ultra-light hover tick (~28ms).
+ * Crisp, audible hover tick (~45ms).
  */
 export function playHover() {
-  if (!canPlay()) return
+  if (!enabled || typeof window === 'undefined') return
   const nowMs = performance.now()
-  if (nowMs - lastHoverAt < 65) return
+  if (nowMs - lastHoverAt < 55) return
   lastHoverAt = nowMs
 
   const ctx = getContext()
@@ -82,76 +89,67 @@ export function playHover() {
   const gain = ctx.createGain()
 
   osc.type = 'sine'
-  osc.frequency.setValueAtTime(640, t)
-  osc.frequency.exponentialRampToValueAtTime(920, t + 0.026)
+  osc.frequency.setValueAtTime(580, t)
+  osc.frequency.exponentialRampToValueAtTime(980, t + 0.04)
 
   gain.gain.setValueAtTime(0.0001, t)
-  gain.gain.linearRampToValueAtTime(0.026, t + 0.004)
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03)
-
-  osc.connect(gain)
-  gain.connect(ctx.destination)
-  osc.start(t)
-  osc.stop(t + 0.032)
-}
-
-/**
- * Satisfying tactile mechanical click (~45ms).
- */
-export function playClick() {
-  if (!canPlay()) return
-  const ctx = getContext()
-  if (!ctx) return
-  if (ctx.state === 'suspended') {
-    ctx.resume().then(() => playClickInternal(ctx)).catch(() => {})
-    return
-  }
-  playClickInternal(ctx)
-}
-
-function playClickInternal(ctx) {
-  const t = ctx.currentTime
-
-  // Low tactile body
-  const osc = ctx.createOscillator()
-  const gain = ctx.createGain()
-  osc.type = 'triangle'
-  osc.frequency.setValueAtTime(210, t)
-  osc.frequency.exponentialRampToValueAtTime(75, t + 0.045)
-
-  gain.gain.setValueAtTime(0.0001, t)
-  gain.gain.linearRampToValueAtTime(0.065, t + 0.003)
+  gain.gain.linearRampToValueAtTime(0.09, t + 0.006)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.048)
 
   osc.connect(gain)
   gain.connect(ctx.destination)
   osc.start(t)
   osc.stop(t + 0.05)
-
-  // Crisp transient snap
-  const snap = ctx.createOscillator()
-  const snapGain = ctx.createGain()
-  snap.type = 'sine'
-  snap.frequency.setValueAtTime(1350, t)
-  snap.frequency.exponentialRampToValueAtTime(620, t + 0.018)
-
-  snapGain.gain.setValueAtTime(0.0001, t)
-  snapGain.gain.linearRampToValueAtTime(0.025, t + 0.002)
-  snapGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.02)
-
-  snap.connect(snapGain)
-  snapGain.connect(ctx.destination)
-  snap.start(t)
-  snap.stop(t + 0.022)
 }
 
 /**
- * Subtle scroll detent tick every ~200px of scroll travel.
+ * Satisfying tactile mechanical click (~65ms).
+ */
+export function playClick() {
+  withRunningContext((ctx) => {
+    const t = ctx.currentTime
+
+    // Warm tactile body
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(240, t)
+    osc.frequency.exponentialRampToValueAtTime(70, t + 0.06)
+
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.linearRampToValueAtTime(0.18, t + 0.004)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.065)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(t)
+    osc.stop(t + 0.068)
+
+    // Crisp transient snap
+    const snap = ctx.createOscillator()
+    const snapGain = ctx.createGain()
+    snap.type = 'sine'
+    snap.frequency.setValueAtTime(1400, t)
+    snap.frequency.exponentialRampToValueAtTime(520, t + 0.025)
+
+    snapGain.gain.setValueAtTime(0.0001, t)
+    snapGain.gain.linearRampToValueAtTime(0.08, t + 0.003)
+    snapGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028)
+
+    snap.connect(snapGain)
+    snapGain.connect(ctx.destination)
+    snap.start(t)
+    snap.stop(t + 0.03)
+  })
+}
+
+/**
+ * Subtle, audible scroll detent tick every ~120px of scroll travel.
  */
 export function playScrollTick() {
-  if (!canPlay()) return
+  if (!enabled || typeof window === 'undefined') return
   const nowMs = performance.now()
-  if (nowMs - lastScrollAt < 140) return
+  if (nowMs - lastScrollAt < 110) return
   lastScrollAt = nowMs
 
   const ctx = getContext()
@@ -162,17 +160,17 @@ export function playScrollTick() {
   const gain = ctx.createGain()
 
   osc.type = 'sine'
-  osc.frequency.setValueAtTime(280, t)
-  osc.frequency.exponentialRampToValueAtTime(150, t + 0.022)
+  osc.frequency.setValueAtTime(320, t)
+  osc.frequency.exponentialRampToValueAtTime(140, t + 0.032)
 
   gain.gain.setValueAtTime(0.0001, t)
-  gain.gain.linearRampToValueAtTime(0.018, t + 0.003)
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.024)
+  gain.gain.linearRampToValueAtTime(0.075, t + 0.005)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.036)
 
   osc.connect(gain)
   gain.connect(ctx.destination)
   osc.start(t)
-  osc.stop(t + 0.026)
+  osc.stop(t + 0.04)
 }
 
 /**
@@ -183,7 +181,7 @@ export function attachGlobalSfx() {
   if (typeof window === 'undefined') return () => {}
 
   const INTERACTIVE_SELECTOR =
-    'a, button, summary, [role="button"], .qa summary, .portfolio-card-wrap, .tgm-stair-card, .tgm-arch-card'
+    'a, button, summary, [role="button"], .qa summary, .portfolio-card-wrap, .tgm-stair-card, .tgm-arch-card, .card'
 
   const unlock = () => {
     if (enabled) getContext()
@@ -215,20 +213,22 @@ export function attachGlobalSfx() {
 
   const onScroll = () => {
     const y = window.scrollY
-    if (Math.abs(y - lastScrollY) >= 200) {
+    if (Math.abs(y - lastScrollY) >= 120) {
       lastScrollY = y
       playScrollTick()
     }
   }
 
-  window.addEventListener('pointerdown', onPointerDown, { passive: true })
-  window.addEventListener('keydown', unlock, { passive: true, once: true })
+  window.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true })
+  window.addEventListener('touchstart', unlock, { passive: true })
+  window.addEventListener('keydown', unlock, { passive: true })
   document.addEventListener('pointerover', onPointerOver, { passive: true })
   document.addEventListener('pointerout', onPointerOut, { passive: true })
   window.addEventListener('scroll', onScroll, { passive: true })
 
   return () => {
-    window.removeEventListener('pointerdown', onPointerDown)
+    window.removeEventListener('pointerdown', onPointerDown, { capture: true })
+    window.removeEventListener('touchstart', unlock)
     window.removeEventListener('keydown', unlock)
     document.removeEventListener('pointerover', onPointerOver)
     document.removeEventListener('pointerout', onPointerOut)
