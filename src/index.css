@@ -262,3 +262,519 @@ dialog[open]::backdrop {
     animation: none !important;
   }
 }
+
+/* Portfolio Card Behind-Top Tool Icons Dock */
+.portfolio-card-wrap {
+  position: relative;
+  padding-top: 2.75rem;
+}
+
+.portfolio-tools-glow {
+  position: absolute;
+  top: 0.85rem;
+  left: 1.5rem;
+  width: 12.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(232, 80, 2, 0.34) 0%, rgba(232, 80, 2, 0) 72%);
+  filter: blur(14px);
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.85);
+  transition:
+    opacity 0.45s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.portfolio-card-wrap:hover .portfolio-tools-glow,
+.portfolio-card-wrap:focus-within .portfolio-tools-glow {
+  opacity: 1;
+  transform: translate3d(0, -10px, 0) scale(1.05);
+}
+
+.portfolio-tools-dock {
+  position: absolute;
+  top: 0.95rem;
+  left: 1.45rem;
+  right: 1.45rem;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.25rem;
+  pointer-events: none;
+}
+
+.portfolio-tool-badge {
+  position: relative;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(155deg, #1e1e1e 0%, #0b0b0b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 18px rgba(0, 0, 0, 0.65);
+  opacity: 0.78;
+  transform: translate3d(0, 22px, 0) scale(0.86) rotate(var(--rest-rot, 0deg));
+  transition:
+    transform 0.56s cubic-bezier(0.22, 1.36, 0.36, 1) calc(var(--i, 0) * 55ms),
+    opacity 0.34s ease calc(var(--i, 0) * 55ms),
+    border-color 0.3s ease,
+    box-shadow 0.38s ease;
+  will-change: transform, opacity;
+}
+
+.portfolio-card-wrap:hover .portfolio-tool-badge,
+.portfolio-card-wrap:focus-within .portfolio-tool-badge {
+  opacity: 1;
+  border-color: rgba(232, 80, 2, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 14px 30px rgba(0, 0, 0, 0.8),
+    0 0 20px rgba(232, 80, 2, 0.28);
+  transform: translate3d(0, var(--hover-y, -24px), 0) scale(1.06) rotate(var(--hover-rot, 0deg));
+}
+
+.portfolio-card {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.35s ease,
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portfolio-card-wrap:hover .portfolio-card,
+.portfolio-card-wrap:focus-within .portfolio-card {
+  border-color: #E85002 !important;
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.78),
+    0 0 28px rgba(232, 80, 2, 0.14);
+  transform: translate3d(0, -3px, 0);
+}
+
+.portfolio-card-btn-arrow {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portfolio-card-wrap:hover .portfolio-card-btn-arrow,
+.portfolio-card-wrap:focus-within .portfolio-card-btn-arrow {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-tool-badge,
+  .portfolio-tools-glow,
+  .portfolio-card,
+  .portfolio-card-btn-arrow {
+    transition: none;
+  }
+}
+
+/* Kinetic Photo Rally / Filmstrip / Browser Rail for Category Showcase Pages */
+@keyframes rallyScrollLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes rallyScrollRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.rally-viewport {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+.rally-track {
+  display: flex;
+  width: max-content;
+  gap: 1.25rem;
+  padding-block: 0.75rem;
+  animation: rallyScrollLeft 34s linear infinite;
+  will-change: transform;
+}
+
+.rally-track--reverse {
+  animation-name: rallyScrollRight;
+  animation-duration: 38s;
+}
+
+.rally-viewport:hover .rally-track,
+.rally-viewport:focus-within .rally-track {
+  animation-play-state: paused;
+}
+
+.rally-card {
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.35s ease;
+}
+
+.rally-card:hover {
+  transform: translateY(-6px) rotate(0deg) scale(1.02) !important;
+  border-color: #E85002 !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 22px rgba(232, 80, 2, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rally-track,
+  .rally-track--reverse {
+    animation: none;
+  }
+}
+
+/* Asymmetrical Editorial Archive Grid for Portfolio Category Pages */
+.tgm-horiz-track::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .tgm-horiz-track {
+    overflow-x: visible !important;
+  }
+  .tgm-archive-slot--0 {
+    grid-column: 1 / span 5 !important;
+  }
+  .tgm-archive-slot--1 {
+    grid-column: 6 / span 7 !important;
+    margin-top: 4rem;
+  }
+  .tgm-archive-slot--2 {
+    grid-column: 2 / span 5 !important;
+    margin-top: -1.5rem;
+  }
+  .tgm-archive-slot--3 {
+    grid-column: 8 / span 5 !important;
+    margin-top: 2.5rem;
+  }
+}
+
+/* Reference-Inspired Hero Staircase & Radial Semi-Circular Arch Showcase */
+.tgm-ref-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+}
+
+@media (min-width: 1024px) {
+  .tgm-ref-hero-grid {
+    grid-template-columns: 1.05fr 1fr;
+    gap: 3.5rem;
+    align-items: stretch;
+  }
+}
+
+.tgm-stair-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: end;
+}
+
+@media (min-width: 640px) {
+  .tgm-stair-wrap {
+    grid-template-columns: auto 1fr;
+    gap: 1.75rem;
+  }
+}
+
+.tgm-stair-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .tgm-stair-metrics {
+    flex-direction: column;
+    gap: 1.1rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
+.tgm-staircase {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.tgm-stair-card {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.45rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #141414;
+  padding: 0;
+  cursor: pointer;
+  transition: border-color 0.3s ease, box-shadow 0.35s ease;
+}
+
+.tgm-stair-inner {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.tgm-stair-card:hover {
+  border-color: #E85002;
+  box-shadow: 0 20px 44px rgba(232, 80, 2, 0.25);
+  z-index: 10 !important;
+}
+
+.tgm-stair-card:hover .tgm-stair-inner {
+  transform: scale(1.07);
+}
+
+@media (min-width: 1024px) {
+  .tgm-staircase {
+    display: block;
+    position: relative;
+    height: 23rem;
+    width: 100%;
+  }
+  .tgm-stair-card {
+    position: absolute;
+    width: 10.75rem;
+    height: 8.25rem;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7);
+  }
+  .tgm-stair-card--0 { top: 0rem; left: 0%; z-index: 1; }
+  .tgm-stair-card--1 { top: 3.4rem; left: 14%; z-index: 2; }
+  .tgm-stair-card--2 { top: 6.8rem; left: 29%; z-index: 3; }
+  .tgm-stair-card--3 { top: 10.4rem; left: 44%; z-index: 4; }
+  .tgm-stair-card--4 { top: 14rem; left: 59%; z-index: 5; }
+}
+
+/* Semi-Circular Radial Arch Stage */
+.tgm-arch-stage {
+  display: none;
+}
+
+.tgm-arch-mobile {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 0.75rem;
+  margin-top: 2rem;
+  scrollbar-width: none;
+}
+
+.tgm-arch-mobile::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .tgm-arch-mobile {
+    display: none;
+  }
+
+  .tgm-arch-stage {
+    display: block;
+    position: relative;
+    height: 41rem;
+    margin-top: 0.5rem;
+  }
+
+  .tgm-arch-ring {
+    position: absolute;
+    top: 3.75rem;
+    left: 50%;
+    width: 0;
+    height: 0;
+  }
+
+  .tgm-arch-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 10.5rem;
+    height: 10.5rem;
+    border-radius: 1.15rem;
+    overflow: hidden;
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+    padding: 0;
+    cursor: pointer;
+    background: #141414;
+    will-change: transform, opacity;
+    transition: border-color 0.25s ease, box-shadow 0.3s ease;
+  }
+
+  .tgm-arch-card:hover {
+    border-color: #E85002;
+    box-shadow: 0 24px 48px rgba(232, 80, 2, 0.28);
+    z-index: 20 !important;
+  }
+
+  .tgm-arch-center {
+    position: absolute;
+    left: 50%;
+    bottom: 2.25rem;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    z-index: 4;
+  }
+}
+
+@media (max-width: 1023px) {
+  .tgm-arch-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}
+
+/* Split Case-Study Index + Live Visual Preview */
+.tgm-case-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.tgm-case-preview {
+  padding: 1.25rem;
+  border-radius: 1.25rem;
+  border: 1px solid #242424;
+  background: linear-gradient(160deg, #111111 0%, #070707 100%);
+  cursor: pointer;
+  transition: border-color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tgm-case-preview:hover {
+  border-color: #E85002;
+  transform: translateY(-3px);
+}
+
+@media (min-width: 1024px) {
+  .tgm-case-split {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 3rem;
+  }
+}
+
+/* Mobile-First Category Header, Action Bar & Tilted Arch Strip */
+.tgm-cat-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.72rem;
+}
+
+.tgm-cat-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.tgm-cat-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.tgm-cat-header-tag {
+  display: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #111111;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .tgm-cat-header-tag {
+    display: inline-block;
+  }
+}
+
+@media (max-width: 639px) {
+  .tgm-cat-header-inner {
+    flex-wrap: wrap;
+  }
+  .tgm-cat-nav {
+    order: 3;
+    width: 100%;
+    padding-top: 0.25rem;
+  }
+}
+
+.tgm-hero-actionbar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid #262626;
+  border-radius: 0.35rem;
+  overflow: hidden;
+}
+
+.tgm-hero-actionbar-cta {
+  grid-column: 1 / -1;
+  background: #F9F9F9;
+  color: #000000;
+  padding: 0.9rem 1.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #262626;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .tgm-hero-actionbar {
+    grid-template-columns: 1.6fr repeat(4, 0.65fr);
+  }
+  .tgm-hero-actionbar-cta {
+    grid-column: auto;
+    border-bottom: 0;
+  }
+}
+
+.tgm-arch-mobile-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 13.5rem;
+  aspect-ratio: 1 / 1;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.14);
+  padding: 0;
+  cursor: pointer;
+  background: #141414;
+  transition: transform 0.3s ease, border-color 0.25s ease;
+}
+
+.tgm-arch-mobile-card:active {
+  transform: scale(0.97) rotate(0deg) !important;
+  border-color: #E85002;
+}

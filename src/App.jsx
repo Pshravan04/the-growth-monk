@@ -9,8 +9,13 @@ import { ClientLogoCarousel } from '@/components/ClientLogoCarousel'
 import { PixelCursor } from '@/components/PixelCursor'
 import { FooterWordmarkParticles } from '@/components/FooterWordmarkParticles'
 import { BlogSection } from '@/components/BlogSection'
+import { PortfolioSection } from '@/components/PortfolioSection'
+import { PortfolioCategoryPage } from '@/components/PortfolioCategoryPage'
 import { HeroStatsStrip } from '@/components/HeroStatsStrip'
+import { SoundToggle } from '@/components/SoundToggle'
+import { PORTFOLIO_CATEGORIES } from '@/data/portfolioData'
 import { isSecretPortalHash } from '@/utils/portalAuth'
+import { attachGlobalSfx } from '@/utils/soundEngine'
 
 const BlogAdminPortal = lazy(() =>
   import('@/components/BlogAdminPortal').then((m) => ({ default: m.BlogAdminPortal }))
@@ -22,7 +27,6 @@ import { FlipText } from '@/components/ui/flip-text'
 import { Link000, Link002 } from '@/components/ui/skiper-ui/skiper40'
 import {
   BRAND_INFO,
-  CASE_STUDIES,
   FAQS,
   INDUSTRIES,
   LOCATIONS,
@@ -91,18 +95,32 @@ export default function App() {
   const [selectedIndustry, setSelectedIndustry] = useState(null)
   const [ctaPhraseIdx, setCtaPhraseIdx] = useState(0)
   const [newsletterSent, setNewsletterSent] = useState(false)
-  const [istTime, setIstTime] = useState('--:--')
   const [formState, setFormState] = useState('idle') // idle | sending | sent | error
   const [formError, setFormError] = useState('')
   const [quickFormState, setQuickFormState] = useState('idle') // idle | sending | sent | error
   const [quickFormError, setQuickFormError] = useState('')
   const [enquiryContext, setEnquiryContext] = useState('Growth Partnership')
   const [isPortalRoute, setIsPortalRoute] = useState(false)
+  const [activePortfolioCategory, setActivePortfolioCategory] = useState(() => {
+    if (typeof window === 'undefined') return null
+    const m = window.location.hash.match(/^#\/portfolio\/([^/?#]+)/)
+    if (m && PORTFOLIO_CATEGORIES.some((c) => c.id === m[1])) return m[1]
+    return null
+  })
 
   useEffect(() => {
     let active = true
-    const checkPortalHash = async () => {
-      const matched = await isSecretPortalHash(window.location.hash)
+    const checkHashRoute = async () => {
+      const hash = window.location.hash
+      const portfolioMatch = hash.match(/^#\/portfolio\/([^/?#]+)/)
+      if (portfolioMatch && PORTFOLIO_CATEGORIES.some((c) => c.id === portfolioMatch[1])) {
+        setActivePortfolioCategory(portfolioMatch[1])
+        return
+      }
+      if (activePortfolioCategory && !hash.startsWith('#/portfolio/')) {
+        setActivePortfolioCategory(null)
+      }
+      const matched = await isSecretPortalHash(hash)
       if (!active) return
       if (matched) {
         setIsPortalRoute(true)
@@ -110,13 +128,13 @@ export default function App() {
         window.history.replaceState(null, '', '#/')
       }
     }
-    checkPortalHash()
-    window.addEventListener('hashchange', checkPortalHash)
+    checkHashRoute()
+    window.addEventListener('hashchange', checkHashRoute)
     return () => {
       active = false
-      window.removeEventListener('hashchange', checkPortalHash)
+      window.removeEventListener('hashchange', checkHashRoute)
     }
-  }, [])
+  }, [activePortfolioCategory])
 
   const menuDialogRef = useRef(null)
   const detailDialogRef = useRef(null)
@@ -132,24 +150,9 @@ export default function App() {
     setQuickFormState('idle')
   })
 
-  // Live Mumbai (IST) clock in hero__meta like miscstudio.nl
+  // Global Web Audio SFX for hover, click, and scroll across the entire site
   useEffect(() => {
-    const updateClock = () => {
-      try {
-        const formatted = new Intl.DateTimeFormat('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }).format(new Date())
-        setIstTime(formatted)
-      } catch {
-        setIstTime('18:00')
-      }
-    }
-    updateClock()
-    const id = setInterval(updateClock, 30000)
-    return () => clearInterval(id)
+    return attachGlobalSfx()
   }, [])
 
   // Rotate closing CTA phrase smoothly
@@ -162,6 +165,7 @@ export default function App() {
 
   // Reveal observer for [data-reveal] elements (miscstudio.nl animation)
   useEffect(() => {
+    if (activePortfolioCategory || isPortalRoute) return
     const els = document.querySelectorAll('[data-reveal]')
     const io = new IntersectionObserver(
       (entries) => {
@@ -176,7 +180,22 @@ export default function App() {
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [])
+  }, [activePortfolioCategory, isPortalRoute])
+
+  const openPortfolioCategory = (categoryId) => {
+    setActivePortfolioCategory(categoryId)
+    window.location.hash = `#/portfolio/${categoryId}`
+  }
+
+  const backToPortfolio = () => {
+    setActivePortfolioCategory(null)
+    window.location.hash = '#portfolio'
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        document.getElementById('portfolio')?.scrollIntoView({ behavior: 'smooth' })
+      }, 60)
+    })
+  }
 
   const openMenu = () => menuDialogRef.current?.showModal()
   const closeMenu = () => menuDialogRef.current?.close()
@@ -307,7 +326,16 @@ export default function App() {
   return (
     <>
       <PixelCursor />
-      <IntroLoader />
+      {activePortfolioCategory ? (
+        <PortfolioCategoryPage
+          categoryId={activePortfolioCategory}
+          onSelectCategory={openPortfolioCategory}
+          onBackToPortfolio={backToPortfolio}
+          onOpenEnquiry={openQuickEnquiry}
+        />
+      ) : (
+        <>
+          <IntroLoader />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -323,6 +351,7 @@ export default function App() {
           <GrowthMonksLogo variant="white" />
         </a>
         <nav className="header-actions" aria-label="Quick links">
+          <SoundToggle />
           <a
             className="header-control header-control--cta"
             aria-label="Quick Growth Enquiry"
@@ -388,16 +417,20 @@ export default function App() {
               <span className="menu__index">04</span>
               <span>Industries &amp; Results</span>
             </a>
-            <a href="#pricing" onClick={closeMenu} style={{ '--i': 4 }}>
+            <a href="#portfolio" onClick={closeMenu} style={{ '--i': 4 }}>
               <span className="menu__index">05</span>
+              <span>Portfolio</span>
+            </a>
+            <a href="#pricing" onClick={closeMenu} style={{ '--i': 5 }}>
+              <span className="menu__index">06</span>
               <span>Growth Tracks</span>
             </a>
-            <a href="#faq" onClick={closeMenu} style={{ '--i': 5 }}>
-              <span className="menu__index">06</span>
+            <a href="#faq" onClick={closeMenu} style={{ '--i': 6 }}>
+              <span className="menu__index">07</span>
               <span>FAQ</span>
             </a>
-            <a href="#contact" onClick={closeMenu} style={{ '--i': 6 }}>
-              <span className="menu__index">07</span>
+            <a href="#contact" onClick={closeMenu} style={{ '--i': 7 }}>
+              <span className="menu__index">08</span>
               <span>Free Audit</span>
             </a>
           </nav>
@@ -438,18 +471,13 @@ export default function App() {
           <div className="grain" aria-hidden="true" />
 
           <div className="shell grid-page hero__grid">
-            <p className="hero__meta">
-              <span className="status">5.5+ Years of Building Growth</span>
-              <span>Mumbai · India · Global</span>
-              <span>
-                <time>{istTime}</time> in Mumbai
-              </span>
-            </p>
-
             <BlurFade delay={0.08} duration={0.5} className="hero__title">
+              <p className="eyebrow" style={{ marginBottom: '0.85rem', letterSpacing: '0.06em' }}>
+                Independent Growth &amp; Performance Partner.
+              </p>
               <h1>
                 <span className="gradient-text">
-                  <FlipText duration={1.15}>Independent Growth &amp; Performance Partner.</FlipText>
+                  <FlipText duration={1.15}>Growth is the only KPI we believe in.</FlipText>
                 </span>
               </h1>
               <p
@@ -463,8 +491,8 @@ export default function App() {
                   fontWeight: 450,
                 }}
               >
-                Growth is the only KPI we believe in. We help ambitious businesses attract the right
-                customers, convert more opportunities and build brands that move forward.
+                We help ambitious businesses attract the right customers, convert more
+                opportunities and build brands that move forward.
               </p>
             </BlurFade>
 
@@ -540,13 +568,21 @@ export default function App() {
         <section className="section" id="approach" data-surface="void" data-seam aria-labelledby="approach-title">
           <div className="grain" aria-hidden="true" />
           <div className="shell">
-            <h2 className="sr-only" id="approach-title">
-              Approach &amp; Why The Growth Monks
+            <h2 className="statement" id="approach-title" style={{ marginBottom: '1rem' }}>
+              <FlipText duration={1.1}>We don&apos;t just run marketing. We build growth engines.</FlipText>
             </h2>
-            <p className="statement" style={{ marginBottom: 'var(--space-2xl)' }}>
-              <FlipText duration={1.1}>We don&apos;t just run marketing. We build growth engines.</FlipText> No vanity metrics. No
-              cookie-cutter playbooks. Just strategy, creativity, technology and performance working together to{' '}
-              <span className="accent">move your business forward.</span>
+            <p
+              style={{
+                maxWidth: '54ch',
+                fontSize: 'clamp(1.05rem, 1.3vw, 1.32rem)',
+                lineHeight: 1.6,
+                color: '#A7A7A7',
+                marginBottom: 'var(--space-2xl)',
+              }}
+            >
+              No vanity metrics. No cookie-cutter playbooks. Just strategy, creativity, technology
+              and performance working together to{' '}
+              <span style={{ color: '#E85002', fontWeight: 500 }}>move your business forward.</span>
             </p>
 
             <div className="bento">
@@ -682,7 +718,14 @@ export default function App() {
         {/* ── 4. Work & Industries Orbit (miscstudio.nl 3D scroll-orbiting stage) ── */}
         <WorkOrbit onSelectIndustry={openIndustryDetail} />
 
-        {/* ── 5. Growth Tracks / Pricing (miscstudio.nl Paper Surface + .plans) ── */}
+        <SeamDivider from="#F9F9F9" to="#000000" height={116} />
+
+        {/* ── 5. Portfolio & Case Studies (Dark #000000 Surface) ── */}
+        <PortfolioSection onSelectCategory={openPortfolioCategory} />
+
+        <SeamDivider from="#000000" to="#F9F9F9" height={116} />
+
+        {/* ── 6. Growth Tracks / Pricing (miscstudio.nl Paper Surface + .plans) ── */}
         <section className="section" id="pricing" data-surface="paper" aria-labelledby="pricing-title">
           <div className="shell">
             <div className="section__head">
@@ -1134,6 +1177,9 @@ export default function App() {
                   <Link000 href="#work" className="w-fit">
                     Work
                   </Link000>
+                  <Link000 href="#portfolio" className="w-fit">
+                    Portfolio
+                  </Link000>
                   <Link000 href="#approach" className="w-fit">
                     Services
                   </Link000>
@@ -1462,6 +1508,8 @@ export default function App() {
           )
         })()}
       </dialog>
+        </>
+      )}
 
       {/* ── Quick Enquiry Popup (<dialog> centered modal with BorderBeam) ── */}
       <dialog
